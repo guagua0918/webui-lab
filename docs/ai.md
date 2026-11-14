@@ -418,3 +418,66 @@ W09 這題重點：通行證證明身份，不自動等於資料存取權。
 
 ---
 
+# W10
+## 1. 本週 Project Goal
+搞懂登入狀態到底「活」在哪：Cookie 為什麼會跟著 Request 走、sessionStorage 又為什麼常常「換個分頁就沒了」。
+
+## 2. 本週完成
+- [ ] 對照自己站的 `access_token`（HttpOnly）與運動偵測的 `sessionStorage.exercise_detect`
+- [ ] 用 DevTools Application／Network 看清楚「有沒有被送出」跟「誰讀得到」
+
+## 3. 問 AI 的重要問題
+- [ ] Q1 登入成功卻一直像沒登入，401 到底還能壞在哪？
+- [ ] Q2 中鍵開新分頁後 sessionStorage 怎麼不見了？
+
+### Q1
+- Prompt:
+我 Google 明明登完了、感覺 callback 也有跳回來，可是右上角還是「登入」，`auth.js` 的 `loadAccount()` 打 `GET /api/auth/me` 一直 401。  
+講義說登入成功會種 JWT cookie，那為什麼瀏覽器還是認不得我？  
+我不太想先怪 Google——假設 OAuth 真的走完了，**不是 Google 壞掉**的話，還可能是哪三件事？  
+（我連 `credentials`、Path、Secure、會不會根本沒帶到 cookie 都有點混在一起…）
+
+- AI 建議摘要:
+
+
+- 我驗證的方法:
+
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+
+
+### Q2
+- Prompt:
+運動偵測那邊不是先 `sessionStorage.setItem("exercise_detect", …)` 再 `location.href = "scan"` 嗎？同一分頁這樣跳我好像看得到。  
+可是我在 scan 用滑鼠**中鍵**再開一個 scan 分頁，新分頁怎麼就像沒這筆資料？  
+sessionStorage 的「範圍」到底是什麼？跟 Cookie 會自動跟著同站 Request 走，差在哪？  
+我是不是一直以為「同一個網站＝同一個儲存」，所以才會覺得怪怪的？
+
+- AI 建議摘要:
+
+
+- 我驗證的方法:
+
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+
+
+## 4. Web Concept of the Week
+```text
+（待填：Cookie 自動附帶 vs sessionStorage 分頁隔離）
+```
+
+## 5. Debugging Record
+- Problem:
+- Root cause:
+- Fix:
+
+## 6. Security Check
+- 登入憑證不該靠 sessionStorage／localStorage 硬撐「看起來有登入」
+- HttpOnly cookie 仍要確認真的有被 Request 帶上（credentials／Secure／Path）
+
+## 7. Reflection (反思)
+（待填）
+
+---
+
