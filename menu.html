@@ -11,7 +11,7 @@
     <header class="topbar">
       <div>
         <p class="brand">足弓小幫手</p>
-        <p class="brand-sub">可編輯菜單</p>
+        <p class="brand-sub">我的運動菜單</p>
       </div>
       <div class="account" id="account">
         <a class="account-link" id="account-login" href="api/auth/google/login">登入</a>
@@ -31,34 +31,50 @@
       </div>
     </header>
 
-    <main class="content">
+    <main class="content" id="menu-root">
       <h1 class="page-title">運動菜單</h1>
-      <p class="lead">示意列表，之後再接儲存 API</p>
+      <p class="lead" id="menu-lead" hidden></p>
 
-      <article class="card menu-item">
-        <div>
-          <strong>雙腳提踵</strong>
-          <p class="muted">3 組 × 12 下</p>
-        </div>
-        <div class="menu-actions">
-          <a href="menu">編輯</a>
-          <a href="menu">刪除</a>
-        </div>
-      </article>
+      <section class="card" id="my-menu-section">
+        <h2>我的菜單</h2>
+        <p class="muted" id="my-menu-meta"></p>
+        <div id="my-menu-list"></div>
+        <a class="btn btn-ghost" href="exercise">去運動偵測</a>
+      </section>
 
-      <article class="card menu-item">
-        <div>
-          <strong>單腳提踵（輔助）</strong>
-          <p class="muted">2 組 × 8 下</p>
+      <section id="view-search">
+        <h2>教學目錄</h2>
+        <form id="search-form" class="search-form" autocomplete="off">
+          <label class="field-label" for="search-q">搜尋動作</label>
+          <div class="suggest-wrap">
+            <input
+              id="search-q"
+              name="q"
+              type="search"
+              class="field-input"
+              placeholder="例如：短足、提踵、伸展…"
+              aria-autocomplete="list"
+              aria-controls="suggest-list"
+              aria-expanded="false"
+            >
+            <ul id="suggest-list" class="suggest-list" role="listbox" hidden></ul>
+          </div>
+          <div class="filter-grid" id="filter-grid"></div>
+          <div class="search-actions">
+            <button type="submit" class="btn btn-primary">搜尋</button>
+            <button type="button" class="btn btn-ghost" id="search-reset">清除條件</button>
+          </div>
+        </form>
+        <p class="ex-meta" id="result-count" hidden></p>
+        <div id="exercise-list"></div>
+        <div class="pager" id="pager" hidden>
+          <button type="button" class="btn btn-ghost" id="page-prev">上一頁</button>
+          <span class="pager-info" id="pager-info"></span>
+          <button type="button" class="btn btn-ghost" id="page-next">下一頁</button>
         </div>
-        <div class="menu-actions">
-          <a href="menu">編輯</a>
-          <a href="menu">刪除</a>
-        </div>
-      </article>
+      </section>
 
-      <a class="btn btn-primary" href="menu">新增動作（示意）</a>
-      <a class="btn btn-ghost" href="exercise">回運動頁</a>
+      <section id="view-detail" hidden></section>
     </main>
 
     <nav class="bottom-nav" aria-label="主要導覽">
@@ -69,5 +85,6 @@
   </div>
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/menu.js"></script>
 </body>
 </html>

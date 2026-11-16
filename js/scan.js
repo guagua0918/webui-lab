@@ -675,6 +675,17 @@ async function boot() {
   try {
     const me = await fetch("api/auth/me", { credentials: "same-origin" });
     if (!me.ok) return;
+    // 從運動偵測頁帶過來的動作（重用同一套 scan API）
+    try {
+      const raw = sessionStorage.getItem("exercise_detect");
+      if (raw) {
+        const ctx = JSON.parse(raw);
+        const lead = document.getElementById("scan-lead");
+        if (lead && ctx.title) {
+          lead.textContent = "運動偵測：「" + ctx.title + "」— 先左腳再右腳，系統會建議量測點。";
+        }
+      }
+    } catch (e) { /* ignore bad storage */ }
     show(panelSide);
   } catch (e) {
     /* nav 會處理未登入 */

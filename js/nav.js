@@ -1,7 +1,7 @@
 const PAGES = {
   "掃描": { href: "scan", icon: "👣" },
   "運動菜單": { href: "menu", icon: "☰" },
-  "運動": { href: "exercise", icon: "↑" },
+  "運動": { href: "exercise", icon: "◎" },
 };
 
 const slot = document.getElementById("nav-subclass");
@@ -63,6 +63,7 @@ function renderItems(items) {
 async function loadNavigation() {
   markActive();
   try {
+    /*JS預設行為是async，要等這個函式執行完才會往下走*/
     const response = await fetch("api/subclass/pcid/1", { credentials: "same-origin" });
     if (response.status === 401) {
       document.querySelectorAll("a").forEach(function (link) {

@@ -423,8 +423,9 @@ W09 這題重點：通行證證明身份，不自動等於資料存取權。
 搞懂登入狀態到底「活」在哪：Cookie 為什麼會跟著 Request 走、sessionStorage 又為什麼常常「換個分頁就沒了」。
 
 ## 2. 本週完成
+- [x] Task 1：`storage.html` + `js/storage-lab.js`（暱稱分別存三種儲存）
 - [ ] 對照自己站的 `access_token`（HttpOnly）與運動偵測的 `sessionStorage.exercise_detect`
-- [ ] 用 DevTools Application／Network 看清楚「有沒有被送出」跟「誰讀得到」
+- [ ] 用 DevTools Application／Network 看清楚「有沒有被送出」跟「誰讀得到」（Task 2）
 
 ## 3. 問 AI 的重要問題
 - [ ] Q1 登入成功卻一直像沒登入，401 到底還能壞在哪？

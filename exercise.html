@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>運動｜足弓小幫手</title>
+  <title>運動偵測｜足弓小幫手</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <header class="topbar">
       <div>
         <p class="brand">足弓小幫手</p>
-        <p class="brand-sub">矯正運動教學</p>
+        <p class="brand-sub">運動偵測</p>
       </div>
       <div class="account" id="account">
         <a class="account-link" id="account-login" href="api/auth/google/login">登入</a>
@@ -31,45 +31,26 @@
       </div>
     </header>
 
-    <main class="content" id="exercise-root">
-      <section id="view-search">
-        <h1 class="page-title">運動教學</h1>
-        <p class="lead" id="exercise-lead">  </p>
+    <main class="content">
+      <h1 class="page-title">運動偵測</h1>
+      <p class="lead" id="detect-lead">從我的菜單選動作，接著用掃描 API 做足印偵測</p>
 
-        <form id="search-form" class="search-form" autocomplete="off">
-          <label class="field-label" for="search-q">搜尋動作</label>
-          <div class="suggest-wrap">
-            <input
-              id="search-q"
-              name="q"
-              type="search"
-              class="field-input"
-              placeholder="例如：短足、提踵、伸展…"
-              aria-autocomplete="list"
-              aria-controls="suggest-list"
-              aria-expanded="false"
-            >
-            <ul id="suggest-list" class="suggest-list" role="listbox" hidden></ul>
-          </div>
-
-          <div class="filter-grid" id="filter-grid"></div>
-
-          <div class="search-actions">
-            <button type="submit" class="btn btn-primary">搜尋</button>
-            <button type="button" class="btn btn-ghost" id="search-reset">清除條件</button>
-          </div>
-        </form>
-
-        <p class="ex-meta" id="result-count" hidden></p>
-        <div id="exercise-list"></div>
-        <div class="pager" id="pager" hidden>
-          <button type="button" class="btn btn-ghost" id="page-prev">上一頁</button>
-          <span class="pager-info" id="pager-info"></span>
-          <button type="button" class="btn btn-ghost" id="page-next">下一頁</button>
-        </div>
+      <section class="card" id="panel-pick">
+        <h2>從我的菜單選動作</h2>
+        <p class="muted">沒有動作？先到<a href="menu">運動菜單</a>加入。</p>
+        <div id="detect-menu-list" class="ex-list"></div>
       </section>
 
-      <section id="view-detail" hidden></section>
+      <section class="card" id="panel-active" hidden>
+        <h2 id="active-title">動作</h2>
+        <p class="muted" id="active-des"></p>
+        <p class="ex-meta" id="active-dose"></p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-start-scan">開始足印偵測</button>
+          <button type="button" class="btn btn-ghost" id="btn-back-pick">重選動作</button>
+        </div>
+        <p class="muted">會打開掃描頁（同一套 /api/scan），完成後可回來換下一個動作。</p>
+      </section>
     </main>
 
     <nav class="bottom-nav" aria-label="主要導覽">

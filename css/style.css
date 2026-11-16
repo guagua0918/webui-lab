@@ -636,29 +636,93 @@ button.btn {
   font-size: 0.9rem;
 }
 
+#my-menu-list {
+  margin: 0.55rem 0 0.85rem;
+}
+
 .menu-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.75rem;
+  margin: 0 0 0.55rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
 }
 
+.menu-item:hover,
+.menu-item:focus-visible {
+  border-color: rgba(214, 255, 75, 0.45);
+  outline: none;
+}
+
+.menu-item:last-child {
+  margin-bottom: 0.15rem;
+}
+
+.menu-item-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.menu-item-body strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.menu-item-body p,
 .menu-item p {
-  margin: 0.15rem 0 0;
+  margin: 0.2rem 0 0;
   color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .menu-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
 }
 
-.menu-actions a {
+.menu-action {
+  display: inline-block;
+  margin: 0;
+  padding: 0.15rem 0.1rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.menu-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.menu-action-go {
   color: var(--accent);
+}
+
+.menu-action-go:hover {
+  color: #e8ff8a;
+}
+
+.menu-action-remove {
+  color: var(--muted);
+}
+
+.menu-action-remove:hover:not(:disabled) {
+  color: var(--warn);
 }
 
 .note {
@@ -770,6 +834,19 @@ button.btn {
 
 .bottom-nav a:hover {
   color: var(--ink);
+}
+
+/* 運動偵測：我的菜單列表 */
+.ex-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.6rem 0 0;
+}
+
+.ex-list .ex-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
 }
 
 /* 運動教學（搜尋 + 篩選 + autocomplete） */

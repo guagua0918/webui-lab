@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage 實驗｜足弓小幫手</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="brand">足弓小幫手</p>
+        <p class="brand-sub">W10 Storage 實驗</p>
+      </div>
+      <div class="account" id="account">
+        <a class="account-link" id="account-login" href="api/auth/google/login">登入</a>
+        <div class="account-signed" id="account-signed" hidden>
+          <button type="button" class="avatar-btn" id="account-toggle" aria-expanded="false" aria-controls="account-dropdown" aria-haspopup="menu">
+            <span class="account-name" id="account-name"></span>
+            <span class="avatar-face">
+              <img class="avatar-photo" id="account-photo" alt="" hidden>
+              <span class="avatar-letter" id="account-letter" hidden></span>
+            </span>
+          </button>
+          <div class="account-dropdown" id="account-dropdown" hidden role="menu">
+            <a role="menuitem" href="settings">個人設定</a>
+            <button type="button" role="menuitem" id="account-logout">登出</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <h1 class="page-title">三種瀏覽器儲存</h1>
+      <p class="lead">輸入暱稱後分別存入 LocalStorage／SessionStorage／Cookie，再重整或開新分頁觀察差異。（講義 W10 Task 1）</p>
+
+      <section class="card">
+        <label class="field-label" for="nickname">暱稱</label>
+        <input id="nickname" class="field-input" type="text" maxlength="40" placeholder="例如：哈哈翰" autocomplete="nickname">
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-save-all">三種都存入</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear-all">全部清除</button>
+        </div>
+        <p class="note">Cookie 這裡用 JS 寫入（非 HttpOnly），只做實驗。真正登入憑證是後端種的 <code>access_token</code>。</p>
+      </section>
+
+      <section class="card">
+        <h2>目前讀到的值</h2>
+        <p class="ex-meta">重整頁面後再看誰還在</p>
+        <ul class="list" id="storage-status">
+          <li>LocalStorage：—</li>
+          <li>SessionStorage：—</li>
+          <li>Cookie：—</li>
+        </ul>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="btn-refresh-view">重新讀取</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>建議你怎麼測</h2>
+        <ol class="list">
+          <li>存入後按 F5 重整 → Local／Cookie 通常還在；Session 也還在（同一分頁）。</li>
+          <li>複製網址，<strong>新分頁</strong>打開 → Session 通常空；Local／Cookie 還在。</li>
+          <li>F12 → Application 對照三區；Network 看請求有沒有自動帶 Cookie（實驗 cookie 名 <code>w10_nickname</code>）。</li>
+          <li>對照正式登入：Application → Cookies → <code>access_token</code>（HttpOnly）。</li>
+        </ol>
+      </section>
+
+      <a class="btn btn-ghost" href="guide">回教學</a>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主要導覽">
+      <a href="index"><span class="icon">▣</span>總覽</a>
+      <span id="nav-subclass"></span>
+      <a href="guide"><span class="icon">?</span>教學</a>
+    </nav>
+  </div>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/storage-lab.js"></script>
+</body>
+</html>

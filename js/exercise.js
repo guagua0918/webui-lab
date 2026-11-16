@@ -1,34 +1,30 @@
+/** 運動偵測：從我的菜單選動作，重用掃描 API（/api/scan/*） */
 (function () {
-  const CATALOG_NAME = "運動分類";
+  const lead = document.getElementById("detect-lead");
+  const listEl = document.getElementById("detect-menu-list");
+  const panelPick = document.getElementById("panel-pick");
+  const panelActive = document.getElementById("panel-active");
+  const activeTitle = document.getElementById("active-title");
+  const activeDes = document.getElementById("active-des");
+  const activeDose = document.getElementById("active-dose");
+  const btnStart = document.getElementById("btn-start-scan");
+  const btnBack = document.getElementById("btn-back-pick");
 
-  const lead = document.getElementById("exercise-lead");
-  const form = document.getElementById("search-form");
-  const qInput = document.getElementById("search-q");
-  const suggestList = document.getElementById("suggest-list");
-  const filterGrid = document.getElementById("filter-grid");
-  const resultCount = document.getElementById("result-count");
-  const exerciseList = document.getElementById("exercise-list");
-  const viewSearch = document.getElementById("view-search");
-  const viewDetail = document.getElementById("view-detail");
-  const resetBtn = document.getElementById("search-reset");
-  const pager = document.getElementById("pager");
-  const pagerInfo = document.getElementById("pager-info");
-  const pagePrev = document.getElementById("page-prev");
-  const pageNext = document.getElementById("page-next");
+  let selected = null;
 
-  const PAGE_SIZE = 5;
-
-  /** @type {{ cid: number, name: string }} */
-  let catalog = null;
-  /** @type {Array<{ group: string, label: string, options: Array<{ cid: number, code: string, name: string }> }>} */
-  let filterGroups = [];
-  /** @type {Array<{ oid: number, title: string, des: string, class: string }>} */
-  let allItems = [];
-  let currentPage = 1;
-  let totalPages = 1;
-  let suggestTimer = null;
-  let activeSuggest = -1;
-  let suggestions = [];
+  async function api(path, options) {
+    const response = await fetch(path, Object.assign({ credentials: "same-origin" }, options || {}));
+    if (response.status === 401) throw new Error("請先登入");
+    if (!response.ok) {
+      let msg = "HTTP " + response.status;
+      try {
+        const body = await response.json();
+        if (body && body.error) msg = body.error;
+      } catch (e) { /* ignore */ }
+      throw new Error(msg);
+    }
+    return response.json();
+  }
 
   function doseLine(item) {
     const bits = [];
@@ -39,524 +35,80 @@
     return bits.join(" · ");
   }
 
-  function youtubeId(url) {
-    if (!url) return null;
-    const text = String(url).trim();
-    const short = text.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/);
-    if (short) return short[1];
-    const watch = text.match(/[?&]v=([A-Za-z0-9_-]{6,})/);
-    if (watch) return watch[1];
-    const embed = text.match(/youtube\.com\/embed\/([A-Za-z0-9_-]{6,})/);
-    if (embed) return embed[1];
-    return null;
+  function showPick() {
+    panelPick.hidden = false;
+    panelActive.hidden = true;
+    selected = null;
   }
 
-  /** youtu.be / watch?v= → embed URL；其他連結原樣當 src */
-  function youtubeEmbedSrc(url) {
-    const id = youtubeId(url);
-    if (id) return "https://www.youtube.com/embed/" + id;
-    if (url && /^https?:\/\//i.test(String(url).trim())) return String(url).trim();
-    return null;
+  function showActive(item) {
+    selected = item;
+    panelPick.hidden = true;
+    panelActive.hidden = false;
+    activeTitle.textContent = item.title || ("#" + item.oid);
+    activeDes.textContent = item.des || "";
+    activeDose.textContent = doseLine(item);
   }
 
-  function thumbSrc(item) {
-    if (item.picture) return item.picture;
-    const id = youtubeId(item.video_path);
-    if (id) return "https://img.youtube.com/vi/" + id + "/hqdefault.jpg";
-    return null;
-  }
-
-  function truncate(text, max) {
-    const s = (text || "").trim();
-    if (s.length <= max) return s;
-    return s.slice(0, max - 1) + "…";
-  }
-
-  async function api(path) {
-    const response = await fetch(path, { credentials: "same-origin" });
-    if (response.status === 401) throw new Error("請先登入");
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return response.json();
-  }
-
-  function showSearch() {
-    viewDetail.hidden = true;
-    viewDetail.replaceChildren();
-    viewSearch.hidden = false;
-    lead.textContent = "關鍵字搜尋，再用目錄條件篩選";
-  }
-
-  function selectedCids() {
-    const cids = [];
-    filterGroups.forEach(function (group) {
-      const el = document.getElementById("filter-" + group.group);
-      if (!el || !el.value) return;
-      const cid = Number(el.value);
-      if (cid) cids.push(cid);
-    });
-    return cids;
-  }
-
-  function hideSuggest() {
-    suggestList.hidden = true;
-    suggestList.replaceChildren();
-    qInput.setAttribute("aria-expanded", "false");
-    activeSuggest = -1;
-    suggestions = [];
-  }
-
-  function categorySuggestPool() {
-    const pool = [];
-    filterGroups.forEach(function (group) {
-      group.options.forEach(function (opt) {
-        pool.push({
-          kind: "category",
-          label: opt.name,
-          value: opt.name,
-          cid: opt.cid,
-          group: group.group,
-        });
-      });
-    });
-    return pool;
-  }
-
-  function buildSuggest(q) {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return [];
-    const out = [];
-    allItems.forEach(function (item) {
-      const title = (item.title || "").toLowerCase();
-      const des = (item.des || "").toLowerCase();
-      if (title.indexOf(needle) >= 0 || des.indexOf(needle) >= 0) {
-        out.push({
-          kind: "title",
-          label: item.title,
-          value: item.title,
-          oid: item.oid,
-        });
-      }
-    });
-    categorySuggestPool().forEach(function (item) {
-      if ((item.label || "").toLowerCase().indexOf(needle) >= 0) {
-        out.push(item);
-      }
-    });
-    return out.slice(0, 8);
-  }
-
-  function renderSuggest(items) {
-    suggestions = items;
-    activeSuggest = -1;
-    suggestList.replaceChildren();
-    if (!items.length) {
-      hideSuggest();
-      return;
-    }
-    items.forEach(function (item, index) {
-      const li = document.createElement("li");
-      li.id = "suggest-" + index;
-      li.className = "suggest-item";
-      li.setAttribute("role", "option");
-      const kind = document.createElement("span");
-      kind.className = "suggest-kind";
-      kind.textContent = item.kind === "category" ? "目錄" : "動作";
-      const label = document.createElement("span");
-      label.textContent = item.label;
-      li.append(kind, label);
-      li.addEventListener("mousedown", function (event) {
-        event.preventDefault();
-        applySuggest(item);
-      });
-      suggestList.append(li);
-    });
-    suggestList.hidden = false;
-    qInput.setAttribute("aria-expanded", "true");
-  }
-
-  function highlightSuggest(index) {
-    activeSuggest = index;
-    Array.from(suggestList.children).forEach(function (li, i) {
-      li.classList.toggle("is-active", i === index);
-    });
-  }
-
-  function applySuggest(item) {
-    hideSuggest();
-    if (item.kind === "title") {
-      qInput.value = item.value;
-      if (item.oid != null) {
-        openDetail(item.oid);
-        return;
-      }
-    } else if (item.kind === "category") {
-      qInput.value = "";
-      const el = document.getElementById("filter-" + item.group);
-      if (el) el.value = String(item.cid);
-    } else {
-      qInput.value = item.value;
-    }
-    searchFromFirstPage();
-  }
-
-  function renderFilters(groups) {
-    filterGrid.replaceChildren();
-    filterGroups = groups;
-    groups.forEach(function (group) {
-      const label = document.createElement("label");
-      label.className = "field-label";
-      label.htmlFor = "filter-" + group.group;
-      label.textContent = group.label;
-
-      const select = document.createElement("select");
-      select.id = "filter-" + group.group;
-      select.name = group.group;
-      select.className = "field-select";
-
-      const any = document.createElement("option");
-      any.value = "";
-      any.textContent = "不限";
-      select.append(any);
-
-      group.options.forEach(function (opt) {
-        const option = document.createElement("option");
-        option.value = String(opt.cid);
-        option.textContent = opt.name;
-        select.append(option);
-      });
-
-      select.addEventListener("change", function () {
-        searchFromFirstPage();
-      });
-
-      const wrap = document.createElement("div");
-      wrap.className = "filter-field";
-      wrap.append(label, select);
-      filterGrid.append(wrap);
-    });
-  }
-
-  function renderResults(items) {
-    exerciseList.replaceChildren();
-    resultCount.hidden = false;
-    resultCount.textContent = "共 " + items.length + " 個動作";
-
+  async function loadMenu() {
+    listEl.replaceChildren();
+    await api("api/menu/me");
+    const data = await api("api/menu/me/items?page=1&size=100");
+    const items = data.items || [];
     if (!items.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "沒有符合條件的動作，試試放寬篩選或換關鍵字。";
-      exerciseList.append(empty);
+      empty.textContent = "菜單是空的。";
+      listEl.append(empty);
       return;
     }
-
     items.forEach(function (item) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "ex-item";
-
-      const thumb = document.createElement("div");
-      thumb.className = "ex-thumb";
-      const src = thumbSrc(item);
-      if (src) {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = "";
-        img.loading = "lazy";
-        thumb.append(img);
-        if (youtubeId(item.video_path)) {
-          const play = document.createElement("span");
-          play.className = "ex-thumb-play";
-          play.setAttribute("aria-hidden", "true");
-          thumb.append(play);
-        }
-      } else {
-        thumb.classList.add("is-placeholder");
-        thumb.textContent = (item.title || "?").slice(0, 1);
-      }
-
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ex-item";
       const body = document.createElement("div");
       body.className = "ex-item-body";
       const title = document.createElement("strong");
       title.textContent = item.title || ("#" + item.oid);
-      const purpose = document.createElement("p");
-      purpose.className = "muted";
-      purpose.textContent = truncate(item.des, 56);
-      body.append(title, purpose);
-
-      card.append(thumb, body);
-      card.addEventListener("click", function () {
-        openDetail(item.oid);
+      const des = document.createElement("p");
+      des.className = "muted";
+      des.textContent = item.des || "";
+      body.append(title, des);
+      btn.append(body);
+      btn.addEventListener("click", function () {
+        showActive(item);
       });
-      exerciseList.append(card);
+      listEl.append(btn);
     });
-  }
 
-  function objectlistUrl(cid, q, page, size) {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    params.set("page", String(page));
-    params.set("size", String(size));
-    return "api/objectlist/cid/" + cid + "?" + params.toString();
-  }
-
-  function intersectByOid(lists) {
-    if (!lists.length) return [];
-    let map = new Map();
-    lists[0].forEach(function (item) {
-      map.set(item.oid, item);
-    });
-    for (let i = 1; i < lists.length; i += 1) {
-      const next = new Set(lists[i].map(function (item) {
-        return item.oid;
-      }));
-      map = new Map(
-        Array.from(map.entries()).filter(function (entry) {
-          return next.has(entry[0]);
-        })
-      );
-    }
-    return Array.from(map.values());
-  }
-
-  function renderPager(page, pages, total) {
-    totalPages = Math.max(1, pages || 1);
-    currentPage = page || 1;
-    if (total <= PAGE_SIZE && currentPage === 1) {
-      pager.hidden = true;
-      return;
-    }
-    pager.hidden = false;
-    pagerInfo.textContent = "第 " + currentPage + " / " + totalPages + " 頁";
-    pagePrev.disabled = currentPage <= 1;
-    pageNext.disabled = currentPage >= totalPages;
-  }
-
-  async function runSearch() {
-    hideSuggest();
-    showSearch();
-    try {
-      const q = qInput.value.trim();
-      const cids = selectedCids();
-
-      // W09：0 或 1 個目錄 → 後端 ILIKE + 分頁；多目錄仍先交集（資料少）
-      if (cids.length <= 1) {
-        const cid = cids.length === 1 ? cids[0] : catalog.cid;
-        const data = await api(objectlistUrl(cid, q, currentPage, PAGE_SIZE));
-        renderResults(data.items);
-        resultCount.textContent =
-          "共 " + data.total + " 個動作（每頁 " + data.size + "）";
-        renderPager(data.page, data.total_pages, data.total);
-        return;
-      }
-
-      const lists = await Promise.all(
-        cids.map(async function (cid) {
-          const data = await api(objectlistUrl(cid, q, 1, 100));
-          return data.items;
-        })
-      );
-      let items = intersectByOid(lists);
-      items.sort(function (a, b) {
-        return a.oid - b.oid;
-      });
-      const total = items.length;
-      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-      if (currentPage > pages) currentPage = pages;
-      const start = (currentPage - 1) * PAGE_SIZE;
-      renderResults(items.slice(start, start + PAGE_SIZE));
-      resultCount.textContent = "共 " + total + " 個動作（多條件交集）";
-      renderPager(currentPage, pages, total);
-    } catch (error) {
-      resultCount.hidden = true;
-      pager.hidden = true;
-      exerciseList.replaceChildren();
-      const err = document.createElement("p");
-      err.className = "muted";
-      err.textContent = error.message || "搜尋失敗";
-      exerciseList.append(err);
-      console.error(error);
+    const params = new URLSearchParams(location.search);
+    const want = Number(params.get("oid"));
+    if (want) {
+      const hit = items.find(function (it) { return it.oid === want; });
+      if (hit) showActive(hit);
     }
   }
 
-  function searchFromFirstPage() {
-    currentPage = 1;
-    return runSearch();
-  }
+  btnBack.addEventListener("click", showPick);
 
-  async function openDetail(oid) {
-    hideSuggest();
-    try {
-      const ex = await api("api/object/oid/" + oid);
-      viewSearch.hidden = true;
-      viewDetail.hidden = false;
-      lead.textContent = ex.ename || "教學細節";
-      viewDetail.replaceChildren();
-
-      const back = document.createElement("button");
-      back.type = "button";
-      back.className = "crumb-link";
-      back.textContent = "← 回搜尋結果";
-      back.addEventListener("click", function () {
-        showSearch();
-        runSearch();
-      });
-      viewDetail.append(back);
-
-      const head = document.createElement("article");
-      head.className = "card";
-      const h2 = document.createElement("h2");
-      h2.textContent = ex.title || ("#" + ex.oid);
-      const purpose = document.createElement("p");
-      purpose.className = "muted";
-      purpose.textContent = ex.purpose || ex.des || "";
-      const dose = document.createElement("p");
-      dose.className = "ex-meta";
-      dose.textContent = doseLine(ex);
-      head.append(h2, purpose);
-      if (dose.textContent) head.append(dose);
-      viewDetail.append(head);
-
-      const embedSrc = youtubeEmbedSrc(ex.video_path);
-      if (embedSrc) {
-        const videoCard = document.createElement("article");
-        videoCard.className = "card";
-        const h3 = document.createElement("h3");
-        h3.textContent = "示範影片";
-        const frameWrap = document.createElement("div");
-        frameWrap.className = "video-frame";
-        const iframe = document.createElement("iframe");
-        iframe.src = embedSrc;
-        iframe.title = (ex.title || "示範") + " 影片";
-        iframe.setAttribute("allowfullscreen", "");
-        iframe.setAttribute(
-          "allow",
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        );
-        iframe.referrerPolicy = "strict-origin-when-cross-origin";
-        frameWrap.append(iframe);
-        videoCard.append(h3, frameWrap);
-        viewDetail.append(videoCard);
-      }
-
-      if (ex.steps && ex.steps.length) {
-        const stepsCard = document.createElement("article");
-        stepsCard.className = "card";
-        const h3 = document.createElement("h3");
-        h3.textContent = "步驟";
-        const ol = document.createElement("ol");
-        ol.className = "list";
-        ex.steps.forEach(function (step) {
-          const li = document.createElement("li");
-          li.textContent = step;
-          ol.append(li);
-        });
-        stepsCard.append(h3, ol);
-        viewDetail.append(stepsCard);
-      }
-    } catch (error) {
-      lead.textContent = error.message || "載入失敗";
-      console.error(error);
-    }
-  }
-
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    searchFromFirstPage();
+  btnStart.addEventListener("click", function () {
+    if (!selected) return;
+    // 不在這裡建 session：scan.js 會呼叫 POST api/scan/sessions
+    sessionStorage.setItem(
+      "exercise_detect",
+      JSON.stringify({
+        oid: selected.oid,
+        title: selected.title || ("#" + selected.oid),
+      })
+    );
+    location.href = "scan";
   });
-
-  resetBtn.addEventListener("click", function () {
-    qInput.value = "";
-    filterGroups.forEach(function (group) {
-      const el = document.getElementById("filter-" + group.group);
-      if (el) el.value = "";
-    });
-    hideSuggest();
-    searchFromFirstPage();
-  });
-
-  pagePrev.addEventListener("click", function () {
-    if (currentPage <= 1) return;
-    currentPage -= 1;
-    runSearch();
-  });
-
-  pageNext.addEventListener("click", function () {
-    if (currentPage >= totalPages) return;
-    currentPage += 1;
-    runSearch();
-  });
-
-  qInput.addEventListener("input", function () {
-    clearTimeout(suggestTimer);
-    suggestTimer = setTimeout(function () {
-      renderSuggest(buildSuggest(qInput.value));
-    }, 120);
-  });
-
-  qInput.addEventListener("keydown", function (event) {
-    if (suggestList.hidden || !suggestions.length) {
-      if (event.key === "Escape") hideSuggest();
-      return;
-    }
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      highlightSuggest(Math.min(activeSuggest + 1, suggestions.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      highlightSuggest(Math.max(activeSuggest - 1, 0));
-    } else if (event.key === "Enter" && activeSuggest >= 0) {
-      event.preventDefault();
-      applySuggest(suggestions[activeSuggest]);
-    } else if (event.key === "Escape") {
-      hideSuggest();
-    }
-  });
-
-  qInput.addEventListener("blur", function () {
-    setTimeout(hideSuggest, 120);
-  });
-
-  document.addEventListener("click", function (event) {
-    if (!event.target.closest(".suggest-wrap")) hideSuggest();
-  });
-
-  async function loadCatalogAndFilters() {
-    const roots = await api("api/subclass/pcid/0");
-    const catalogRow = roots.find(function (row) {
-      return row.child_name === CATALOG_NAME;
-    });
-    if (!catalogRow) throw new Error("找不到「運動分類」目錄");
-    catalog = { cid: catalogRow.cid, name: catalogRow.child_name };
-
-    const groups = await api("api/subclass/pcid/" + catalog.cid);
-    const filterData = [];
-    for (let i = 0; i < groups.length; i += 1) {
-      const group = groups[i];
-      const leaves = await api("api/subclass/pcid/" + group.cid);
-      filterData.push({
-        group: "g" + group.cid,
-        label: group.child_name,
-        options: leaves.map(function (leaf) {
-          return {
-            cid: leaf.cid,
-            code: String(leaf.cid),
-            name: leaf.child_name,
-          };
-        }),
-      });
-    }
-    renderFilters(filterData);
-  }
 
   async function boot() {
     try {
-      await loadCatalogAndFilters();
-      const seed = await api(objectlistUrl(catalog.cid, "", 1, 100));
-      allItems = seed.items;
-      await searchFromFirstPage();
-    } catch (error) {
-      lead.textContent = error.message || "載入失敗";
-      console.error(error);
+      await loadMenu();
+    } catch (err) {
+      lead.textContent = err.message || "載入失敗";
     }
   }
 
