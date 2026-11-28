@@ -1,4 +1,5 @@
 // W08：表單 + 前端驗證 + 安全 DOM（textContent，不用 innerHTML）
+(function () {
 const statusText = document.getElementById("profile-status");
 const profileCard = document.getElementById("profile-card");
 const form = document.getElementById("profile-form");
@@ -129,4 +130,16 @@ form.addEventListener("submit", async function (event) {
   }
 });
 
-loadProfile();
+window.Pages = window.Pages || {};
+window.Pages.settings = {
+  enter: function () {
+    statusText.hidden = false;
+    statusText.textContent = "讀取帳號資料…";
+    profileCard.hidden = true;
+    setFormMessage("");
+    setNameError("");
+    return loadProfile();
+  },
+  leave: function () {},
+};
+})();

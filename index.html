@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>總覽｜足弓小幫手</title>
+  <title>足弓小幫手</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <header class="topbar">
       <div>
         <p class="brand">足弓小幫手</p>
-        <p class="brand-sub">居家評估與矯正練習</p>
+        <p class="brand-sub" id="brand-sub">居家評估與矯正練習</p>
       </div>
       <div class="account" id="account">
         <a class="account-link" id="account-login" href="api/auth/google/login">登入</a>
@@ -24,56 +24,292 @@
             </span>
           </button>
           <div class="account-dropdown" id="account-dropdown" hidden role="menu">
-            <a role="menuitem" href="settings">個人設定</a>
+            <a role="menuitem" href="settings" data-spa>個人設定</a>
             <button type="button" role="menuitem" id="account-logout">登出</button>
           </div>
         </div>
       </div>
     </header>
 
-    <main class="content">
-      <h1 class="page-title">今日總覽</h1>
-      <div class="meta-row">
-        <span>最近評估</span>
-        <strong>輕度足弓塌陷</strong>
-      </div>
+    <main class="content" id="view-root">
+      <!-- 未登入護欄（蓋在受保護頁上） -->
+      <section data-view="gate" id="view-gate" hidden>
+        <h1 class="page-title" id="gate-title">請先登入</h1>
+        <p class="lead" id="gate-lead">掃描、運動和運動菜單要登入才能看。</p>
+        <a class="btn btn-primary" href="api/auth/google/login">登入</a>
+      </section>
 
-      <article class="card">
-        <h2>歷史追蹤 · CSI</h2>
-        <p class="muted">示意折線（尚未接資料庫）</p>
-        <svg class="chart" viewBox="0 0 320 140" role="img" aria-label="足弓指數折線圖">
-          <rect x="0" y="0" width="320" height="140" fill="#0a0e14"></rect>
-          <line x1="36" y1="16" x2="36" y2="112" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"></line>
-          <line x1="36" y1="112" x2="304" y2="112" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"></line>
-          <polyline fill="none" stroke="#d6ff4b" stroke-width="2.5" points="48,98 96,84 144,88 192,62 240,48 288,42"></polyline>
-          <circle cx="48" cy="98" r="3.5" fill="#d6ff4b"></circle>
-          <circle cx="96" cy="84" r="3.5" fill="#d6ff4b"></circle>
-          <circle cx="144" cy="88" r="3.5" fill="#d6ff4b"></circle>
-          <circle cx="192" cy="62" r="3.5" fill="#d6ff4b"></circle>
-          <circle cx="240" cy="48" r="3.5" fill="#d6ff4b"></circle>
-          <circle cx="288" cy="42" r="3.5" fill="#d6ff4b"></circle>
-          <text x="48" y="130" font-size="11" fill="#8b95a8">1月</text>
-          <text x="144" y="130" font-size="11" fill="#8b95a8">3月</text>
-          <text x="240" y="130" font-size="11" fill="#8b95a8">5月</text>
-        </svg>
-      </article>
+      <section data-view="index" id="view-index" hidden>
+        <h1 class="page-title">今日總覽</h1>
+        <div class="meta-row">
+          <span>最近評估</span>
+          <strong>輕度足弓塌陷</strong>
+        </div>
+        <article class="card">
+          <h2>歷史追蹤 · CSI</h2>
+          <p class="muted">示意折線（尚未接資料庫）</p>
+          <svg class="chart" viewBox="0 0 320 140" role="img" aria-label="足弓指數折線圖">
+            <rect x="0" y="0" width="320" height="140" fill="#0a0e14"></rect>
+            <line x1="36" y1="16" x2="36" y2="112" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"></line>
+            <line x1="36" y1="112" x2="304" y2="112" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"></line>
+            <polyline fill="none" stroke="#d6ff4b" stroke-width="2.5" points="48,98 96,84 144,88 192,62 240,48 288,42"></polyline>
+            <circle cx="48" cy="98" r="3.5" fill="#d6ff4b"></circle>
+            <circle cx="96" cy="84" r="3.5" fill="#d6ff4b"></circle>
+            <circle cx="144" cy="88" r="3.5" fill="#d6ff4b"></circle>
+            <circle cx="192" cy="62" r="3.5" fill="#d6ff4b"></circle>
+            <circle cx="240" cy="48" r="3.5" fill="#d6ff4b"></circle>
+            <circle cx="288" cy="42" r="3.5" fill="#d6ff4b"></circle>
+            <text x="48" y="130" font-size="11" fill="#8b95a8">1月</text>
+            <text x="144" y="130" font-size="11" fill="#8b95a8">3月</text>
+            <text x="240" y="130" font-size="11" fill="#8b95a8">5月</text>
+          </svg>
+        </article>
+        <a class="btn btn-primary" href="scan" data-spa>前往掃描足印</a>
+        <a class="btn btn-primary" href="exercise" data-spa>運動偵測</a>
+        <div class="btn-row">
+          <a class="btn btn-ghost" href="guide" data-spa>教學</a>
+          <a class="btn btn-ghost" href="menu" data-spa>運動菜單</a>
+        </div>
+        <p class="note">僅供居家參考，不能取代醫療診斷。<a href="about" data-spa>完整免責</a></p>
+      </section>
 
-      <a class="btn btn-primary" href="scan">前往掃描足印</a>
-      <a class="btn btn-primary" href="exercise">運動偵測</a>
-      <div class="btn-row">
-        <a class="btn btn-ghost" href="guide">教學</a>
-        <a class="btn btn-ghost" href="menu">運動菜單</a>
-      </div>
-      <p class="note">僅供居家參考，不能取代醫療診斷。<a href="about">完整免責</a></p>
+      <section data-view="scan" id="view-scan" hidden>
+        <h1 class="page-title">足印掃描</h1>
+        <p class="lead" id="scan-lead">先左腳再右腳；系統會建議量測點。</p>
+        <section id="panel-side" class="card" hidden>
+          <h2>這次先拍哪一腳？</h2>
+          <p class="muted">建議先左後右；同一輪評估會記在同一次紀錄裡。</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-left" data-side="left">左腳</button>
+            <button type="button" class="btn btn-primary" id="btn-right" data-side="right">右腳</button>
+          </div>
+        </section>
+        <section id="panel-capture" class="card" hidden>
+          <h2 id="capture-title">拍攝／選圖</h2>
+          <p id="step" class="step-banner">請拍照或從相簿選取。</p>
+          <div class="btn-row">
+            <label class="btn btn-primary" for="photo-camera">拍照</label>
+            <label class="btn btn-ghost" for="photo-gallery">從相簿選取</label>
+          </div>
+          <input id="photo-camera" class="file-input" type="file" accept="image/*" capture="environment">
+          <input id="photo-gallery" class="file-input" type="file" accept="image/*">
+          <div id="stage-prep" class="scan-stage scan-stage-guide" hidden>
+            <canvas id="prep-canvas" width="1080" height="1440"></canvas>
+            <img id="foot-guide-img" class="foot-guide-img" alt="" src="img/guide-foot-left.png" draggable="false">
+          </div>
+          <div class="btn-row prep-controls" id="prep-tools" hidden>
+            <button type="button" class="btn btn-ghost" id="rot-left">左轉 90°</button>
+            <button type="button" class="btn btn-ghost" id="rot-right">右轉 90°</button>
+            <button type="button" class="btn btn-ghost" id="zoom-out">縮小</button>
+            <button type="button" class="btn btn-ghost" id="zoom-in">放大</button>
+            <button type="button" class="btn btn-ghost" id="btn-recenter">照片置中</button>
+          </div>
+          <label class="muted prep-controls" id="rot-free-wrap" hidden>
+            自由旋轉
+            <input type="range" id="rot-free" min="-45" max="45" value="0" step="1">
+            <span id="rot-free-label">0°</span>
+          </label>
+          <label class="muted prep-controls" id="zoom-wrap" hidden>
+            縮放
+            <input type="range" id="zoom-range" min="50" max="250" value="100" step="5">
+            <span id="zoom-label">100%</span>
+          </label>
+          <button type="button" class="btn btn-primary prep-controls" id="btn-upload" hidden disabled>上傳並分析</button>
+        </section>
+        <section id="panel-wait" class="card" hidden>
+          <h2>分析中</h2>
+          <div class="scan-wait" aria-live="polite">
+            <div class="scan-wait-ring" aria-hidden="true"></div>
+            <p id="wait-text" class="step-banner">已收到照片，準備分析…</p>
+          </div>
+        </section>
+        <section id="panel-review" class="card" hidden>
+          <h2>確認量測點</h2>
+          <p id="review-step" class="step-banner">拖曳微調，或按修改重點。</p>
+          <div id="stage" class="scan-stage">
+            <img id="photo" alt="對齊後足印預覽">
+            <svg id="overlay"></svg>
+          </div>
+          <div class="meta-row"><span>b 蹠骨最寬</span><strong id="out-b">—</strong></div>
+          <div class="meta-row"><span>c 足弓最窄</span><strong id="out-c">—</strong></div>
+          <div class="meta-row"><span>CSI</span><strong id="out-csi">—</strong></div>
+          <div class="meta-row"><span>判定</span><strong id="out-grade">—</strong></div>
+          <div class="btn-row" id="review-actions">
+            <button type="button" class="btn btn-primary" id="btn-confirm">確定</button>
+            <button type="button" class="btn btn-ghost" id="btn-modify">修改</button>
+          </div>
+          <div class="btn-row" id="modify-actions" hidden>
+            <button type="button" class="btn btn-ghost" id="undo" disabled>撤銷上一點</button>
+            <button type="button" class="btn btn-ghost" id="reset" disabled>重新標記</button>
+            <button type="button" class="btn btn-primary" id="btn-save-points" disabled>存檔</button>
+          </div>
+        </section>
+        <section id="panel-done" class="card" hidden>
+          <h2>本腳已存檔</h2>
+          <p id="done-text" class="lead"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-next-foot" hidden>繼續拍另一腳</button>
+            <button type="button" class="btn btn-primary" id="btn-finish" hidden>完成此次評估</button>
+            <a class="btn btn-ghost" href="exercise" data-spa>回運動偵測</a>
+            <a class="btn btn-ghost" href="menu" data-spa>運動菜單</a>
+          </div>
+        </section>
+      </section>
+
+      <section data-view="menu" id="view-menu" hidden>
+        <div id="menu-root">
+          <h1 class="page-title">運動菜單</h1>
+          <p class="lead" id="menu-lead" hidden></p>
+          <section class="card" id="my-menu-section">
+            <h2>我的菜單</h2>
+            <p class="muted" id="my-menu-meta"></p>
+            <div id="my-menu-list"></div>
+            <a class="btn btn-ghost" href="exercise" data-spa>去運動偵測</a>
+          </section>
+          <section id="view-search">
+            <h2>教學目錄</h2>
+            <form id="search-form" class="search-form" autocomplete="off">
+              <label class="field-label" for="search-q">搜尋動作</label>
+              <div class="suggest-wrap">
+                <input
+                  id="search-q"
+                  name="q"
+                  type="search"
+                  class="field-input"
+                  placeholder="例如：短足、提踵、伸展…"
+                  aria-autocomplete="list"
+                  aria-controls="suggest-list"
+                  aria-expanded="false"
+                >
+                <ul id="suggest-list" class="suggest-list" role="listbox" hidden></ul>
+              </div>
+              <div class="filter-grid" id="filter-grid"></div>
+              <div class="search-actions">
+                <button type="submit" class="btn btn-primary">搜尋</button>
+                <button type="button" class="btn btn-ghost" id="search-reset">清除條件</button>
+              </div>
+            </form>
+            <p class="ex-meta" id="result-count" hidden></p>
+            <div id="exercise-list"></div>
+            <div class="pager" id="pager" hidden>
+              <button type="button" class="btn btn-ghost" id="page-prev">上一頁</button>
+              <span class="pager-info" id="pager-info"></span>
+              <button type="button" class="btn btn-ghost" id="page-next">下一頁</button>
+            </div>
+          </section>
+          <section id="view-detail" hidden></section>
+        </div>
+      </section>
+
+      <section data-view="exercise" id="view-exercise" hidden>
+        <h1 class="page-title">運動偵測</h1>
+        <p class="lead" id="detect-lead">從我的菜單選動作，接著用掃描 API 做足印偵測</p>
+        <section class="card" id="panel-pick">
+          <h2>從我的菜單選動作</h2>
+          <p class="muted">沒有動作？先到<a href="menu" data-spa>運動菜單</a>加入。</p>
+          <div id="detect-menu-list" class="ex-list"></div>
+        </section>
+        <section class="card" id="panel-active" hidden>
+          <h2 id="active-title">動作</h2>
+          <p class="muted" id="active-des"></p>
+          <p class="ex-meta" id="active-dose"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-start-scan">開始足印偵測</button>
+            <button type="button" class="btn btn-ghost" id="btn-back-pick">重選動作</button>
+          </div>
+          <p class="muted">會打開掃描頁（同一套 /api/scan），完成後可回來換下一個動作。</p>
+        </section>
+      </section>
+
+      <section data-view="guide" id="view-guide" hidden>
+        <h1 class="page-title">教學</h1>
+        <article class="card">
+          <h2>1. 如何拍足印</h2>
+          <p class="muted">濕印或掃描皆可，腳跟到腳趾完整入鏡、光線均勻。</p>
+        </article>
+        <article class="card">
+          <h2>2. 如何貼標記</h2>
+          <p class="muted">小腿中線與跟骨附近貼對比色標記，方便追蹤角度。</p>
+        </article>
+        <article class="card">
+          <h2>3. 如何拍運動</h2>
+          <p class="muted">手機固定於後方或內側，畫面穩定後再開始提踵。</p>
+        </article>
+        <a class="btn btn-primary" href="scan" data-spa>去掃描足印</a>
+        <div class="btn-row">
+          <a class="btn btn-ghost" href="storage">W10 Storage 實驗</a>
+          <a class="btn btn-ghost" href="about" data-spa>關於與免責</a>
+        </div>
+      </section>
+
+      <section data-view="settings" id="view-settings" hidden>
+        <h1 class="page-title">個人設定</h1>
+        <p class="lead">只改畫面上的顯示名稱；Google 帳號資料不會被改動。</p>
+        <p id="profile-status" class="step-banner">讀取帳號資料…</p>
+        <article class="card" id="profile-card" hidden>
+          <form id="profile-form" novalidate>
+            <div class="form-field">
+              <label for="display-name">顯示名稱</label>
+              <input
+                id="display-name"
+                name="display_name"
+                type="text"
+                required
+                minlength="2"
+                maxlength="40"
+                autocomplete="nickname"
+              >
+              <p class="field-error" id="name-error" hidden></p>
+            </div>
+            <div class="form-field">
+              <label for="google-name">Google 姓名（唯讀）</label>
+              <input id="google-name" type="text" readonly tabindex="-1">
+            </div>
+            <div class="form-field">
+              <label for="profile-email">Email（唯讀）</label>
+              <input id="profile-email" type="email" readonly tabindex="-1">
+            </div>
+            <div class="form-field" id="picture-field" hidden>
+              <p class="muted">頭貼（Google，唯讀）</p>
+              <img id="profile-picture" class="profile-picture" alt="">
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="btn-save">儲存</button>
+            </div>
+            <p class="form-message" id="form-message" role="status"></p>
+          </form>
+        </article>
+        <a class="btn btn-ghost" href="index" data-spa>回總覽</a>
+      </section>
+
+      <section data-view="about" id="view-about" hidden>
+        <h1 class="page-title">免責聲明</h1>
+        <article class="card">
+          <p>本平台僅供居家自我觀察與運動練習參考，所提供之足弓指數、動作提示與建議<strong>不能取代</strong>醫師、物理治療師或其他專業人員之診斷、評估或治療。</p>
+          <p>若有疼痛加劇、紅腫、麻木或任何不適，請立即停止使用並就醫。</p>
+          <p>上傳之足部影像屬個人健康相關資料，請勿任意分享；正式上線前應清楚說明資料用途與保存方式。</p>
+          <p class="muted">手機影像驅動之足弓塌陷評估與運動矯正平台 · 課程專案示意</p>
+        </article>
+        <a class="btn btn-primary" href="index" data-spa>回總覽</a>
+      </section>
     </main>
 
     <nav class="bottom-nav" aria-label="主要導覽">
-      <a href="index"><span class="icon">▣</span>總覽</a>
+      <a href="index" data-spa><span class="icon">▣</span>總覽</a>
       <span id="nav-subclass"></span>
-      <a href="guide"><span class="icon">?</span>教學</a>
+      <a href="guide" data-spa><span class="icon">?</span>教學</a>
     </nav>
   </div>
+
   <script src="js/auth.js"></script>
+  <script src="js/router.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/scan.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/exercise.js"></script>
+  <script src="js/settings.js"></script>
+  <script>
+    SpaRouter.boot();
+  </script>
 </body>
 </html>

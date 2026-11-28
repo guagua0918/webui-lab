@@ -670,26 +670,45 @@ btnFinish.addEventListener("click", async function () {
   }
 });
 
-// 登入後才顯示選腳；nav.js 會在 401 時清掉 main，此腳本延遲啟動
-async function boot() {
+// 登入後才顯示選腳；由 SpaRouter 在進入 scan view 時呼叫
+async function bootScan() {
   try {
     const me = await fetch("api/auth/me", { credentials: "same-origin" });
     if (!me.ok) return;
+    stopPoll();
+    state.sessionId = null;
+    state.fid = null;
+    state.footprint = null;
+    state.sourceImage = null;
+    state.points = [];
+    state.modifyMode = false;
+    state.doneSides = { left: false, right: false };
+    setPrepControlsVisible(false);
     // 從運動偵測頁帶過來的動作（重用同一套 scan API）
     try {
       const raw = sessionStorage.getItem("exercise_detect");
+      const lead = document.getElementById("scan-lead");
       if (raw) {
         const ctx = JSON.parse(raw);
-        const lead = document.getElementById("scan-lead");
         if (lead && ctx.title) {
           lead.textContent = "運動偵測：「" + ctx.title + "」— 先左腳再右腳，系統會建議量測點。";
         }
+      } else if (lead) {
+        lead.textContent = "先左腳再右腳；系統會建議量測點。";
       }
     } catch (e) { /* ignore bad storage */ }
     show(panelSide);
   } catch (e) {
-    /* nav 會處理未登入 */
+    /* router／nav 會處理未登入 */
   }
 }
 
-boot();
+window.Pages = window.Pages || {};
+window.Pages.scan = {
+  enter: function () {
+    return bootScan();
+  },
+  leave: function () {
+    stopPoll();
+  },
+};

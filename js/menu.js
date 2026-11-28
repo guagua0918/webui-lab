@@ -720,5 +720,15 @@
     }
   }
 
-  boot();
+  window.Pages = window.Pages || {};
+  window.Pages.menu = {
+    enter: function () {
+      hideSuggest();
+      showSearch();
+      return boot();
+    },
+    leave: function () {
+      hideSuggest();
+    },
+  };
 })();

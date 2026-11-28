@@ -101,16 +101,30 @@
         title: selected.title || ("#" + selected.oid),
       })
     );
-    location.href = "scan";
+    if (window.SpaRouter) {
+      window.SpaRouter.navigate("scan");
+    } else {
+      location.href = "scan";
+    }
   });
 
   async function boot() {
     try {
+      lead.textContent = "從我的菜單選動作，接著用掃描 API 做足印偵測";
+      showPick();
       await loadMenu();
     } catch (err) {
       lead.textContent = err.message || "載入失敗";
     }
   }
 
-  boot();
+  window.Pages = window.Pages || {};
+  window.Pages.exercise = {
+    enter: function () {
+      return boot();
+    },
+    leave: function () {
+      selected = null;
+    },
+  };
 })();
