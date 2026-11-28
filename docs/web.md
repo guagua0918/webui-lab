@@ -3331,9 +3331,11 @@ JWT的優點是伺服器不一定需要儲存每個使用者的Session。但要�
 ---
 
 # W10 — Session/Cookie狀態管理 {#Cookie}
+
 Cookie vs. LocalStorage vs. SessionStorage；CSRF攻擊原理
 
 ## 1. 學習目標
+
 - 理解HTTP是Stateless（無狀態）協定。
 - 比較Cookie、LocalStorage與SessionStorage。
 - 理解Session ID與JWT如何維持登入狀態。
@@ -3343,7 +3345,9 @@ Cookie vs. LocalStorage vs. SessionStorage；CSRF攻擊原理
 - 使用DevTools追蹤Cookie與HTTP Request。
 
 ## 2. 為什麼需要Session？
+
 HTTP本身是Stateless，伺服器不會自動記住前一次Request的使用者。例如：
+
 ```text
 Request 1：POST /login
 Request 2：GET /profile
@@ -3351,10 +3355,12 @@ Request 3：GET /my-grades
 ```
 
 問題：伺服器如何知道三次Request來自同一位已登入使用者？常見方法：
+
 1. Session：伺服器保存登入狀態，瀏覽器保存Session ID。
 2. JWT：瀏覽器保存Token，伺服器每次驗證Token。
 
 ### Session登入流程
+
 ```text
 Browser                         FastAPI
    |                               |
@@ -3372,7 +3378,9 @@ Browser                         FastAPI
 **Cookie負責保存並傳送Session ID，Session資料通常由伺服器管理。**
 
 ## 3. Cookie vs. LocalStorage vs. SessionStorage
+
 三者都可以在瀏覽器端保存資料，但用途不同。
+
 | 比較 | Cookie | LocalStorage | SessionStorage |
 |---|---|---|---|
 | 保存位置 | 瀏覽器 | 瀏覽器 | 瀏覽器 |
@@ -3383,6 +3391,7 @@ Browser                         FastAPI
 | 常見用途 | Session、偏好設定 | 主題、介面設定 | 暫時表單資料 |
 
 ### JavaScript操作範例
+
 ```javascript
 // LocalStorage：關閉瀏覽器後通常仍保留
 localStorage.setItem("theme", "dark");
@@ -3397,6 +3406,7 @@ document.cookie = "language=zh-TW; Path=/; SameSite=Lax";
 ```
 
 注意：
+
 - LocalStorage、SessionStorage不會自動隨HTTP Request送出。
 - Cookie會依Domain、Path等條件自動附帶。
 - HttpOnly Cookie無法透過JavaScript讀取。
@@ -3404,7 +3414,9 @@ document.cookie = "language=zh-TW; Path=/; SameSite=Lax";
 - LocalStorage與SessionStorage中的Token可能被XSS攻擊讀取。
 
 ## 4. Cookie重要屬性
+
 伺服器可以透過HTTP Response設定Cookie：
+
 ```http
 Set-Cookie: session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax
 ```
@@ -3422,21 +3434,26 @@ Set-Cookie: session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax
 瀏覽器可能多人使用，或同domain多網站服務存取，可能衍生問題？
 
 ### Cookie沒有設定Domain會怎樣？
+
 ```http
 Set-Cookie: session=abc123; Path=/; Secure; HttpOnly
 ```
+
 這是Host-only Cookie，只會傳送到設定Cookie的主機。例如：
+
 ```text
 a.example.com → 可以收到
 b.example.com → 不會收到
 ```
 
 如果設定：
+
 ```http
 Set-Cookie: session=abc123; Domain=example.com; Path=/; Secure; HttpOnly
 ```
 
 那麼符合條件的子網域都可能收到：
+
 ```text
 a.example.com → 可以收到
 b.example.com → 可以收到
@@ -3447,7 +3464,8 @@ b.example.com → 可以收到
 > 一堆學生web apps以reverse proxy of demo.wke進行，cookie應該以student_no為 prefix，以免互相覆蓋？
 
 建議統一規範：
-- 名稱：<student_no>_<app_id>_session，避免同一學生多個 app 也撞名。
+
+- 名稱：__session，避免同一學生多個 app 也撞名。
 - Path：對應 app 對外的路徑，例如 /s123/app1/。
 - Domain：省略，讓 Cookie 限定在目前 host。
 - 登出刪除 Cookie 時，使用相同的名稱、Path、Domain 設定。
@@ -3455,7 +3473,9 @@ b.example.com → 可以收到
 Cookie 是否覆蓋主要取決於 名稱、Domain、Path；不同 Path 可以保留同名 Cookie，但路徑重疊時可能同時送出，造成後端解析混淆。因此 prefix 加上 Path 會比較穩。
 
 ## 5. 跨子網域Cookie的資安風險
+
 假設同一組織有三個網站：
+
 ```text
 login.school.example
 student.school.example
@@ -3463,11 +3483,13 @@ test.school.example
 ```
 
 如果登入系統設定：
+
 ```http
 Set-Cookie: access_token=JWT; Domain=school.example; Path=/; Secure; HttpOnly
 ```
 
 使用者造訪`test.school.example`時，瀏覽器可能自動傳送：
+
 ```http
 GET / HTTP/1.1
 Host: test.school.example
@@ -3477,11 +3499,15 @@ Cookie: access_token=JWT
 即使Cookie設定HttpOnly，測試網站的伺服器仍可能收到Token。
 
 ### 兩種重要風險
+
 **風險A：Cookie洩漏**
+
 > 如果不同子網域由不同團隊管理，共用Domain Cookie可能讓不需要Token的伺服器收到登入憑證。
 
 **風險B：Cookie Tossing**
+
 > 子網域B可能設定父網域的同名Cookie，干擾子網域A的Cookie解析。例如：
+
 ```http
 Set-Cookie: session=OTHER_VALUE; Domain=school.example; Path=/
 ```
@@ -3489,11 +3515,13 @@ Set-Cookie: session=OTHER_VALUE; Domain=school.example; Path=/
 即使A原本使用Host-only Cookie，瀏覽器也可能在請求A時附帶兩個同名Cookie，造成後端解析上的風險。
 
 ### 建議：使用__Host- Cookie
+
 ```http
 Set-Cookie: __Host-session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax
 ```
 
 `__Host-`前綴要求：
+
 1. 必須設定Secure。
 2. Path必須是`/`。
 3. 不可以設定Domain。
@@ -3503,20 +3531,25 @@ Set-Cookie: __Host-session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax
 注意：`__Host-`不會防止所有XSS或CSRF攻擊。
 
 ## 6. CSRF（Cross-Site Request Forgery）
+
 中文：跨站請求偽造。
 
 ### 攻擊原理
+
 假設使用者已登入銀行網站：
+
 ```text
 https://bank.example
 ```
 
 瀏覽器保存銀行的Session Cookie。此時使用者開啟惡意網站：
+
 ```text
 https://evil.example
 ```
 
 惡意網站可能嘗試讓瀏覽器發送：
+
 ```http
 POST https://bank.example/transfer
 ```
@@ -3524,6 +3557,7 @@ POST https://bank.example/transfer
 如果銀行的Session Cookie會隨該請求送出，且銀行沒有其他CSRF防護，伺服器可能誤以為這是使用者本人要求的轉帳。
 
 ### CSRF攻擊流程
+
 ```text
 1. 使用者登入銀行
        ↓
@@ -3543,6 +3577,7 @@ POST https://bank.example/transfer
 ## 7. CSRF防護方法
 
 ### 方法A：SameSite Cookie
+
 ```http
 Set-Cookie: session=abc123; Secure; HttpOnly; SameSite=Lax
 ```
@@ -3554,13 +3589,16 @@ Set-Cookie: session=abc123; Secure; HttpOnly; SameSite=Lax
 | None | 允許跨站附帶Cookie，須搭配Secure |
 
 注意：
+
 - SameSite=Lax能阻擋許多傳統跨站POST攻擊。
 - SameSite不能取代所有CSRF防護。
 - 同一Site內不同子網域通常仍屬Same-site。
 - GET不應用於轉帳、刪除等改變資料的操作。
 
 ### 方法B：CSRF Token
+
 伺服器產生不可預測的CSRF Token，要求修改資料的Request附帶Token。
+
 ```text
 Browser送出：
 POST /update-profile
@@ -3572,18 +3610,22 @@ X-CSRF-Token: RANDOM_CSRF_TOKEN
 伺服器驗證CSRF Token後，才允許修改資料。攻擊網站即使能誘使瀏覽器送出Request，也不應能取得或產生有效的CSRF Token。
 
 ### 方法C：驗證Origin
+
 對敏感操作，後端可檢查HTTP Origin Header，確認請求是否來自允許的來源。Origin驗證通常作為多層防護的一部分。
 
 ## 8. 使用DevTools追蹤Cookie
+
 使用Edge或Chrome：
 
 ### Step 1：查看Cookie
+
 1. 開啟網站，按F12。
 2. 選擇Application。
 3. 找到Storage → Cookies。
 4. 觀察Name、Domain、Path、HttpOnly、Secure、SameSite。
 
 ### Step 2：查看Request
+
 1. 切換Network。
 2. 選擇Fetch/XHR。
 3. 執行需要登入的操作。
@@ -3591,12 +3633,15 @@ X-CSRF-Token: RANDOM_CSRF_TOKEN
 5. 查看Headers → Request Headers → Cookie。
 
 觀察：
+
 - 哪些Cookie真的被送出？
 - Cookie的Domain是否涵蓋其他子網域？
 - 是否存在不必要的登入Token共享？
 
 ### Step 3：比較不同子網域
+
 假設：
+
 ```text
 a.school.example
 b.school.example
@@ -3609,18 +3654,23 @@ b.school.example
 ## 9. AI Coding實作練習
 
 ### Task 1：比較瀏覽器儲存方式
+
 > 使用HTML與JavaScript製作一個簡單頁面，提供LocalStorage、SessionStorage與Cookie三種資料保存功能。讓使用者輸入暱稱並儲存，再重新整理頁面，觀察三者差異。
 
 ### Task 2：觀察Cookie安全屬性
+
 > 使用FastAPI建立一個測試API，回傳Set-Cookie，設定HttpOnly、Secure、SameSite=Lax。請解釋每個屬性的用途，並教我使用DevTools確認Cookie是否儲存及傳送。
 
 ### Task 3：分析跨子網域風險
+
 > 假設a.example.com與b.example.com是不同系統，但共用Domain=example.com的Session Cookie。請分析Cookie外洩與Cookie Tossing風險，並提出安全的Cookie設定方式。
 
 ### Task 4：分析CSRF
+
 > 解釋為什麼瀏覽器自動附帶Session Cookie可能造成CSRF攻擊，並比較SameSite=Lax與CSRF Token的防護效果。
 
 ## 10. 本週重點
+
 1. HTTP是Stateless，需要額外機制維持登入狀態。
 2. Cookie可自動附帶Request；LocalStorage與SessionStorage不會。
 3. Session ID與JWT都可能成為需要保護的登入憑證。
@@ -3631,6 +3681,7 @@ b.school.example
 8. SameSite與CSRF Token是重要的CSRF防護措施。
 
 ## 11. 課後思考
+
 1. 為什麼Cookie會自動送到伺服器，而LocalStorage不會？
 2. HttpOnly Cookie是否代表伺服器不可能收到Token？
 3. 為什麼Domain=example.com可能讓多個子網域收到相同Session Cookie？
@@ -3649,15 +3700,17 @@ b.school.example
 - [OWASP：Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
 ## 反思：公用電腦登入安全
+
 為什麼不建議在公用電腦登入個人帳號？
+
 - Cookie可能保存Session ID或JWT，讓瀏覽器維持登入狀態。
 - LocalStorage可能保存登入相關資料。
 - 忘記登出時，下一位使用者可能直接進入帳號。
 - **公用電腦可能安裝惡意程式或不安全的瀏覽器擴充功能。**
 
-
 **若必須使用公用電腦：**
 0. **檢查瀏覽器Extensions（擴充功能）**：確認沒有可疑或不明來源的擴充功能，特別注意具有「讀取及變更所有網站資料」權限者。無痕模式也應確認是否允許擴充功能執行。
+
 1. **優先使用無痕模式**（InPrivate / Incognito），降低Cookie、LocalStorage等登入資料殘留的風險。
 2. 不勾選「記住我」，不儲存帳號密碼。
 3. 使用完畢後，主動登出所有使用過的帳號。
@@ -3665,6 +3718,7 @@ b.school.example
 5. 避免在不可信的公用電腦操作銀行、個資等敏感系統。
 
 **注意：**
+
 - 無痕模式不代表沒有Extensions執行，部分擴充功能可能被允許在無痕模式運作。
 - 即使沒有可疑Extensions，仍可能存在Keylogger、惡意軟體或其他系統層級的監控。
 - HttpOnly Cookie可防止一般JavaScript直接讀取Cookie，但不能保證抵擋具有高權限的惡意擴充功能。
@@ -3676,13 +3730,706 @@ b.school.example
 - 安全登出（Logout）不應只是前端刪除Cookie，後端也應讓Session或可撤銷的登入憑證失效。
 - 對使用JWT的系統尤其重要：即使瀏覽器已刪除JWT，只要該JWT尚未過期且後端沒有撤銷機制，先前遭竊的Token仍可能被使用。
 
-
 ---
-
 # W11 — 專案整合與重構 {#Integration}
-API限流、API Key/Secrets、功能完整度達80%以上
+>本週目標：**把期末專案整理到可 Demo、可維護、基本安全。**  
+>不再大量新增功能，先完成核心流程。
+
+## 1. 本週優先順序
+
+```text
+核心功能 ≥ 80%
+↓
+Frontend / API / DB 串接正常
+↓
+錯誤處理
+↓
+Secrets 安全
+↓
+Rate Limiting
+↓
+小型重構
+↓
+可 Demo
+```
+
+>原則：先完成，再改善。
+
+## 2. 功能完整度 ≥ 80%
+
+先分類功能：
+- Must Have → 一定要完成
+- Should Have → 有時間再補
+- Nice to Have → 期末後再做
+
+>AI Prompt：這是我的期末專案功能列表。請分類成：1. Must Have 2. Should Have 3. Nice to Have
+
+目前接近期末，請以「能完整 Demo」為優先，不要建議大型新功能。
+
+## 3. 專案整合
+
+確認主要流程：
+
+```text
+User Event
+↓
+JavaScript Function
+↓
+fetch()
+↓
+API
+↓
+Database / External API
+↓
+JSON
+↓
+DOM
+↓
+UI
+```
+
+至少確認：
+[ ] Public Access正常：可假設帳號demo 80%功能 (你的AI人設)
+[ ] 新增正常
+[ ] 查詢正常
+[ ] 修改正常
+[ ] 刪除正常
+[ ] Login / Permission 正常
+[ ] 錯誤時有提示
+
+## 4. API Key / Secrets
+
+不要直接寫在程式：
+```text
+API Key
+Client Secret
+JWT Secret
+DB Password
+Private Key
+```
+
+錯誤：
+
+```python
+JWT_SECRET = "my-secret"
+```
+
+建議使用：
+
+```text
+.env
+```
+
+例如：
+
+```env
+JWT_SECRET=xxxx
+DATABASE_PASSWORD=xxxx
+API_KEY=xxxx
+```
+
+程式：
+
+```python
+import os
+
+jwt_secret = os.getenv("JWT_SECRET")
+```
+
+`.gitignore`：
+
+```gitignore
+.env
+```
+
+可以提供：
+
+```text
+.env.example
+```
+
+但不要放真正的 Secret。
+
+## 5. Frontend 不要藏 Secret
+
+Browser 中的：
+
+```text
+HTML
+CSS
+JavaScript
+```
+
+使用者都可以看到。
+
+所以：
+
+```text
+Client Secret
+Private API Key
+DB Password
+Service Account Private Key
+```
+
+不能放 Frontend。
+
+需要 Secret 時：
+
+```text
+Frontend
+↓
+Backend
+↓
+External API
+```
+
+## 6. 重構：只做小型修改
+
+不要現在重寫整個專案。只處理：
+
+```text
+重複 code
+過長 function
+命名不清楚
+明顯可以共用的 function
+```
+
+例如：
+
+```text
+validateInput()
+sendRequest()
+renderResult()
+handleError()
+```
+
+>AI Prompt：請 review 這支程式。不要重寫整份專案。只找：1. 重複 code 2. 過長 function 3. 命名不清楚 4. 可抽成共用 function 的地方
+
+請提出最小修改，不要改變現有功能。
+
+## 7. 最低錯誤處理
+
+Frontend：
+
+```js
+try {
+  // request
+} catch (error) {
+  console.error(error);
+  message.textContent = "操作失敗，請稍後再試";
+}
+```
+
+常見 HTTP status：
+
+```text
+400 Bad Request
+401 Unauthorized
+403 Forbidden
+404 Not Found
+429 Too Many Requests
+500 Internal Server Error
+```
+
+至少做到：
+
+```text
+成功有結果
+失敗有提示
+Console 有紀錄
+```
+
+## 8. AI 修改後要能回答
+
+1. 改了哪個檔案？
+2. 改了哪個 function？
+3. 有沒有改 API interface？
+4. 有沒有新增 dependency？
+5. Secret 放在哪？
+6. 是否影響原本功能？
+
+
+>如果答不出來：不要直接接受 AI 修改。
+
+## 9. 本週最小 Checklist
+
+[ ] 核心功能 ≥ 80%
+[ ] 主要 User Flow 可完整操作
+[ ] Frontend → API → DB 正常
+[ ] API error handling 完成
+[ ] .env 不在 GitHub
+[ ] 有 .env.example
+[ ] 沒有明顯重複或超長 function
+[ ] Console 沒有重大 error
+[ ] 專案可以完整 Demo
+
+
+>結論：接近期末時，AI Coding 的重點不是繼續叫 AI 加功能，而是讓 AI 協助你把現有專案「完成、整理、安全化、準備 Demo」。
 
 ---
 
-# W12 — 部署前資安檢查清單 {#Deployment}
-HTTPS、環境變數、CORS、可公開存取的部署連結
+## W12：部署與整合專題 {#deploy}
+>學習目標：把前 11 週的成果整合成一個完整、可展示的 Web 專案，並理解基本部署、資安與測試概念。
+
+>本週原則：**不要再大量新增功能，完成、測試、部署、可 Demo 即可。**
+
+>Copilot: 從資安角度審查我的fastapi專案，以及static site部分：
+app.mount(
+    "/",
+    HtmlCssOnlyStaticFiles(directory=public_directory, html=True),
+    name="public",
+)
+
+資安審查發現以下問題；目前未發現與根目錄靜態檔案 mount 本身直接相關的弱點。
+| # | Severity | File | Lines | Vulnerability |
+|---|----------|------|-------|---------------|
+| 1 | 🟠 HIGH | `app/routers/notes.py` | 24-87 | Notes CRUD API 未要求驗證，未授權的遠端使用者可讀取、新增、修改或刪除筆記。 
+| 2 | 🟡 MEDIUM | `app/main.py` | 64-82 | `/api/root` 與 `/api/root/co/{cid}` 未要求驗證，可能讓未授權使用者讀取資料庫記錄。 |
+
+已修復審查發現的兩項問題：Notes CRUD 與兩個 root API 現在都要求有效 JWT，並同步更新 README。
+
+| # | Severity | File | Lines | Vulnerability | Confidence |
+|---|----------|------|-------|---------------|------------|
+| 1 | 🟠 HIGH | `app/routers/notes.py` | 23-27 | Notes CRUD 原先未驗證；現已在 router 層要求有效 JWT。 | 10/10 |
+| 2 | 🟡 MEDIUM | `app/main.py` | 68-90 | `/api/root` 與 `/api/root/co/{cid}` 原先未驗證；現已要求有效 JWT。 | 9/10 |
+
+靜態檔案 mount 本身未發現問題，未做變更。驗證：`python -m unittest discover -s tests` 通過，6 個測試成功。
+
+>#2 confidence = 9/10, why?
+
+設定為 9/10，因為「未驗證」是確定的，**但「資料是否敏感」無法從程式本身完全確認**。
+- 正確性 10/10： /api/root 與 /api/root/co/{cid} 直接查詢資料庫，原本沒有 Depends(get_current_member)，因此可由未登入使用者存取。
+- 嚴重度中等： 這些 endpoint 屬於分類資料；若只是一般公開資料，層級可能較低。
+- 為何不是 10/10： 尚無明確證據證明資料屬機密、個資或需要授權；專案設計原本已用 JWT 保護同類 /api/subclass endpoint，但沒有針對這兩條路由定義權限規則。
+- 因此修復判斷是確定的，僅限「這些資料是否應公開」的業務影響仍需專案確認。
+
+### 1. 最後整合流程
+
+```text
+Frontend
+↓
+fetch()
+↓
+FastAPI
+↓
+Database / External API
+↓
+JSON
+↓
+DOM / UI
+```
+
+確認主要 User Flow 都可以正常完成：
+
+```text
+[ ] Login / Logout
+[ ] 查詢
+[ ] 新增
+[ ] 修改
+[ ] 刪除
+[ ] 權限檢查
+[ ] 錯誤處理
+```
+
+### 2. 部署基本架構
+
+常見架構：
+
+```text
+User
+↓
+HTTPS
+↓
+Reverse Proxy
+↓
+FastAPI
+↓
+Database
+```
+
+例如：
+
+```text
+Internet
+↓
+https://example.com
+↓
+Nginx / IIS / Apache
+↓
+http://127.0.0.1:8000
+↓
+FastAPI
+```
+
+重點：
+
+- 正式對外服務使用 `https://`
+- Reverse Proxy 可負責 TLS termination
+- Reverse Proxy → Backend 若使用 HTTP，應限制在 localhost、同主機或可信任內網
+- Backend 不應直接暴露不必要的 Port 到 Internet
+
+### 3. Environment Variables / Secrets
+
+不要把以下資料直接寫進程式或 GitHub：
+
+```text
+DB Password
+JWT Secret
+Client Secret
+Private API Key
+Private Key
+```
+
+使用：
+
+```env
+DATABASE_URL=...
+JWT_SECRET=...
+API_KEY=...
+```
+
+並確認：
+
+```gitignore
+.env
+```
+
+可以提供：
+
+```text
+.env.example
+```
+
+但不要包含真正的 Secret。
+
+### 4. CORS
+
+如果：
+
+```text
+Frontend:
+https://frontend.example.com
+
+Backend:
+https://api.example.com
+```
+
+兩者 Origin 不同，需要正確設定 CORS。部署前確認：
+
+```text
+[ ] Production Frontend Origin 已加入允許清單
+[ ] localhost 僅保留開發使用
+[ ] 不隨意使用 Access-Control-Allow-Origin: *
+[ ] Cookie / Credentials 設定正確
+```
+
+### 5. 公開部署前 Checklist
+
+```text
+[ ] Frontend / API 使用 HTTPS
+[ ] 沒有 Mixed Content
+
+[ ] .env 沒有 Push 到 GitHub
+[ ] Frontend 沒有 Client Secret / DB Password
+[ ] Production CORS 設定正確
+
+[ ] API 有 Authentication
+[ ] 敏感操作有 Authorization
+[ ] Rate Limiting 已檢查
+
+[ ] 沒有測試密碼
+[ ] 沒有真實個資
+[ ] 沒有 Debug Token / Secret
+
+[ ] Console 沒有重大 Error
+[ ] Network Request 正常
+[ ] 公開 URL 可以正常操作
+```
+
+### 6. 最小 pytest：先知道「自動測試」是什麼
+
+pytest最基本概念。安裝：
+
+```bash
+pip install pytest httpx
+```
+
+執行：
+
+```bash
+pytest
+```
+
+pytest 會自動尋找：
+
+```text
+test_*.py
+*_test.py
+```
+
+以及名稱以：
+
+```text
+test_
+```
+
+開頭的測試函式。
+
+### 7. 最簡單 pytest
+
+例如：
+
+```python
+def add(a, b):
+    return a + b
+
+
+def test_add():
+    assert add(1, 2) == 3
+```
+
+核心只有：
+
+```text
+Arrange
+→ 準備資料
+
+Act
+→ 執行功能
+
+Assert
+→ 檢查結果
+```
+
+### 8. 測試 FastAPI API
+
+假設：
+
+```python
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+```
+
+建立：
+
+```text
+tests/test_api.py
+```
+
+```python
+from fastapi.testclient import TestClient
+from main import app
+
+client = TestClient(app)
+
+def test_health():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+```
+
+執行：
+
+```bash
+pytest -q
+```
+
+測試流程：
+
+```text
+pytest
+↓
+TestClient
+↓
+GET /health
+↓
+FastAPI
+↓
+Response
+↓
+assert
+```
+
+這樣不用真的啟動公開 Server，也可以測 API。
+
+### 9. API 至少測什麼？
+
+期末不用建立完整 Test Suite。建議至少選 3～5 個核心測試：
+
+[ ] /health → 200
+[ ] 正常查詢 → 200
+[ ] 找不到資料 → 404
+[ ] 未登入存取受保護 API → 401
+[ ] 沒有權限執行操作 → 403
+
+例如：
+
+```python
+def test_not_found():
+    response = client.get("/api/items/999999")
+
+    assert response.status_code == 404
+```
+
+重點不是追求大量測試，而是確認：
+> **正常流程與重要錯誤流程沒有被最後修改破壞。**
+
+### 10. 測試已部署網站：Smoke Test
+
+部署完成後，可以做最基本的 Smoke Test：
+
+> 網站是否真的活著？
+
+例如使用 `httpx`：
+
+```python
+import httpx
+
+def test_website_is_online():
+    response = httpx.get(
+        "https://example.com",
+        timeout=10
+    )
+
+    assert response.status_code == 200
+```
+
+也可以測公開 API：
+
+```python
+import httpx
+
+def test_public_health_api():
+    response = httpx.get(
+        "https://example.com/api/health",
+        timeout=10
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+```
+
+這和前面的 `TestClient` 不同：
+
+```text
+TestClient
+→ 測本機 FastAPI application
+
+httpx + 公開 URL
+→ 測真正部署後的服務
+```
+
+### 11. Website 不只看 HTTP 200
+
+HTTP 200 只能證明：
+
+```text
+Server 有回應
+```
+
+不能證明：
+
+```text
+所有按鈕都能正常使用
+```
+
+因此最後仍要手動測一次主要 User Flow：
+
+```text
+Open Website
+↓
+Login
+↓
+查詢資料
+↓
+新增 / 修改
+↓
+Logout
+```
+
+並使用 DevTools：
+
+```text
+Console
+Network
+Application
+```
+
+檢查錯誤。
+
+### 12. AI Coding：請 AI 幫忙產生測試
+
+可以直接把現有 FastAPI endpoint 給 AI：
+
+```text
+這是我的 FastAPI API。
+
+請為核心功能建立最小 pytest 測試。
+
+需求：
+1. 使用 FastAPI TestClient
+2. 只測核心 User Flow
+3. 至少包含正常成功案例
+4. 至少包含 401 / 403 / 404 其中的重要錯誤案例
+5. 不修改原本 API business logic
+6. 說明每個 test 在驗證什麼
+```
+
+AI 產生後仍要自己確認：
+
+```text
+測試是否真的對應目前 API？
+Expected status code 是否正確？
+Test data 是否會污染正式 DB？
+有沒有使用真正 Production Secret？
+```
+
+### 13. 最後一次 AI Project Review
+
+部署前可以問：
+
+```text
+我要準備期末 Demo 與公開部署。請不要新增大型功能。請依序檢查：
+1. 核心 User Flow
+2. API error handling
+3. Authentication / Authorization
+4. Environment Variables / Secrets
+5. CORS
+6. HTTPS / Deployment
+7. pytest 是否涵蓋核心 API
+8. Console / Network 是否有明顯問題
+
+請將問題分成：
+- 必須修
+- 建議修
+- Demo 後再處理
+
+優先提供最小修改。
+```
+
+### 14. W12 最終 Checklist
+
+[ ] 核心功能完成
+[ ] Frontend → API → DB 正常
+[ ] Login / Permission 正常
+
+[ ] HTTPS / Reverse Proxy 設定正確
+[ ] Secrets 使用 Environment Variables
+[ ] .env 未進 GitHub
+[ ] CORS 設定正確
+[ ] Backend 沒有不必要地直接暴露
+
+[ ] pytest 可以執行
+[ ] 核心 API 至少有基本測試
+[ ] 部署後網址 Smoke Test 正常
+
+[ ] Console 無重大 Error
+[ ] Network 無異常 Request
+[ ] 主要 User Flow 已人工測試
+
+[ ] 公開 Deployment URL 可以 Demo
+
+> 完成專案不是「程式可以跑」而已，而是核心功能可測試、可安全部署，最後能從公開網址完整 Demo。
+> **藉由此過程學習到完整系統架構，更清楚如何AI coding**
