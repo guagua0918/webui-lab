@@ -4425,7 +4425,7 @@ Test data 是否會污染正式 DB？
 [ ] 核心 API 至少有基本測試
 [ ] 部署後網址 Smoke Test 正常
 
-[ ] Console 無重大 Error
+[x] Console 無重大 Error
 [ ] Network 無異常 Request
 [ ] 主要 User Flow 已人工測試
 

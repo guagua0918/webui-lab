@@ -812,7 +812,8 @@ button.btn {
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
 }
 
 /*若某個 <a> 剛好是父層的最後一個子元素，再加規則（這裡是拿掉右邊框 border-right: none）*/
@@ -828,8 +829,9 @@ button.btn {
 }
 
 .bottom-nav a.active {
-  background: var(--accent-soft);
+  background: transparent;
   color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
 .bottom-nav a:hover {

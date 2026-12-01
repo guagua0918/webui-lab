@@ -85,3 +85,4 @@ window.onSpaRoute = function () {
 };
 
 loadNavigation();
+window.loadNavigation = loadNavigation;

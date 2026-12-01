@@ -92,3 +92,4 @@ document.addEventListener("keydown", function (event) {
   }
 });
 loadAccount();
+window.loadAccount = loadAccount;

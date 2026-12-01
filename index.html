@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>足弓小幫手</title>
+  <script>
+    /* /liff/foot 與站台根共用相對路徑 api/、css/ */
+    (function () {
+      var m = location.pathname.match(/^(.*)\/liff\/foot/);
+      if (!m) return;
+      var base = document.createElement("base");
+      base.href = (m[1] || "") + "/";
+      document.head.prepend(base);
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -302,6 +312,7 @@
   </div>
 
   <script src="js/auth.js"></script>
+  <script src="js/liff-boot.js"></script>
   <script src="js/router.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/scan.js"></script>
