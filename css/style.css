@@ -851,6 +851,27 @@ button.btn {
   cursor: pointer;
 }
 
+/* 教學目錄：分類下拉與關鍵字同一列 */
+.catalog-search {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.85fr) minmax(0, 1.5fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0 0 0.75rem;
+}
+
+.catalog-search .field-select,
+.catalog-search .field-input {
+  margin: 0;
+  min-width: 0;
+}
+
+.catalog-search .btn {
+  margin: 0;
+  width: auto;
+  padding: 0.7rem 0.85rem;
+}
+
 /* 運動教學（搜尋 + 篩選 + autocomplete） */
 .search-form {
   margin: 0 0 0.9rem;

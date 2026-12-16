@@ -178,34 +178,17 @@
           </section>
           <section id="view-search">
             <h2>教學目錄</h2>
-            <form id="search-form" class="search-form" autocomplete="off">
-              <label class="field-label" for="search-q">搜尋動作</label>
-              <div class="suggest-wrap">
-                <input
-                  id="search-q"
-                  name="q"
-                  type="search"
-                  class="field-input"
-                  placeholder="例如：短足、提踵、伸展…"
-                  aria-autocomplete="list"
-                  aria-controls="suggest-list"
-                  aria-expanded="false"
-                >
-                <ul id="suggest-list" class="suggest-list" role="listbox" hidden></ul>
-              </div>
-              <div class="filter-grid" id="filter-grid"></div>
-              <div class="search-actions">
-                <button type="submit" class="btn btn-primary">搜尋</button>
-                <button type="button" class="btn btn-ghost" id="search-reset">清除條件</button>
-              </div>
+            <p class="muted" id="browse-crumb"></p>
+            <form id="catalog-search" class="catalog-search">
+              <select id="catalog-category" class="field-select" aria-label="分類">
+                <option value="">分類</option>
+              </select>
+              <input id="catalog-q" class="field-input" type="search" placeholder="搜尋動作" aria-label="搜尋動作" enterkeyhint="search">
+              <button type="submit" class="btn btn-primary">搜尋</button>
             </form>
             <p class="ex-meta" id="result-count" hidden></p>
             <div id="exercise-list"></div>
-            <div class="pager" id="pager" hidden>
-              <button type="button" class="btn btn-ghost" id="page-prev">上一頁</button>
-              <span class="pager-info" id="pager-info"></span>
-              <button type="button" class="btn btn-ghost" id="page-next">下一頁</button>
-            </div>
+            <div id="catalog-pager" class="pager" hidden></div>
           </section>
           <section id="view-detail" hidden></section>
         </div>
