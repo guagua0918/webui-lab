@@ -1,4 +1,4 @@
-/** LINE LIFF：有設定 LIFF_ID 且在 LINE／外部瀏覽器走 LIFF 時，用 id_token 換站內 JWT Cookie */
+/** LINE 裡才自動登入。一般瀏覽器用 Gmail，已有站內登入就不再跳 LINE。 */
 (function () {
   function loadSdk() {
     return new Promise(function (resolve, reject) {
@@ -30,7 +30,18 @@
     return res.json();
   }
 
+  async function alreadySignedIn() {
+    try {
+      const res = await fetch("api/auth/me", { credentials: "same-origin" });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function boot() {
+    if (await alreadySignedIn()) return;
+
     let config;
     try {
       const res = await fetch("api/config", { credentials: "same-origin" });
@@ -40,12 +51,20 @@
       return;
     }
     const liffId = config && config.liffIdFoot;
-    if (!liffId) return;
+    if (!liffId) {
+      sessionStorage.removeItem("auth_logged_out");
+      return;
+    }
 
     await loadSdk();
     await liff.init({ liffId: liffId });
+    if (sessionStorage.getItem("auth_logged_out") === "1") {
+      if (liff.isLoggedIn()) liff.logout();
+      return;
+    }
     if (!liff.isLoggedIn()) {
-      liff.login();
+      // 外部瀏覽器不要再跳一次 LINE；只有開在 LINE 裡才登入。
+      if (liff.isInClient()) liff.login();
       return;
     }
     const idToken = liff.getIDToken();

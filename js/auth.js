@@ -51,6 +51,10 @@ async function logout() {
   }
   logoutButton.disabled = true;
   try {
+    sessionStorage.setItem("auth_logged_out", "1");
+    if (window.liff && typeof liff.isLoggedIn === "function" && liff.isLoggedIn()) {
+      liff.logout();
+    }
     const response = await fetch("api/auth/logout", {
       method: "POST",
       credentials: "same-origin",
@@ -60,6 +64,7 @@ async function logout() {
     }
     window.location.reload();
   } catch (error) {
+    sessionStorage.removeItem("auth_logged_out");
     logoutButton.disabled = false;
     console.error("無法登出", error);
     window.alert("登出失敗，稍後再試");
@@ -77,6 +82,12 @@ async function loadAccount() {
     showSignedOut();
   }
 }
+
+document.querySelectorAll('a[href="api/auth/google/login"]').forEach(function (link) {
+  link.addEventListener("click", function () {
+    sessionStorage.removeItem("auth_logged_out");
+  });
+});
 
 toggle.addEventListener("click", toggleMenu);
 logoutButton.addEventListener("click", logout);
