@@ -279,7 +279,8 @@ async function api(path, options) {
     let detail = "HTTP " + response.status;
     try {
       const body = await response.json();
-      if (body.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+      const message = body.error || body.detail;
+      if (message) detail = typeof message === "string" ? message : JSON.stringify(message);
     } catch (e) { /* ignore */ }
     throw new Error(detail);
   }
