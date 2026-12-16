@@ -1148,6 +1148,35 @@ button.btn {
   overflow: hidden;
 }
 
+.heel-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.6rem;
+  background: #111;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.heel-msg {
+  color: #9b2c2c;
+  font-weight: 700;
+}
+
+.heel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin-top: 0.8rem;
+}
+
+.heel-table th,
+.heel-table td {
+  text-align: left;
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
 .video-frame iframe {
   position: absolute;
   inset: 0;

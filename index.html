@@ -195,22 +195,58 @@
       </section>
 
       <section data-view="exercise" id="view-exercise" hidden>
-        <h1 class="page-title">運動偵測</h1>
-        <p class="lead" id="detect-lead">從我的菜單選動作，接著用掃描 API 做足印偵測</p>
-        <section class="card" id="panel-pick">
-          <h2>從我的菜單選動作</h2>
-          <p class="muted">沒有動作？先到<a href="menu" data-spa>運動菜單</a>加入。</p>
-          <div id="detect-menu-list" class="ex-list"></div>
+        <h1 class="page-title">踮腳後足角</h1>
+        <p class="lead" id="heel-lead">上傳後視角、雙腳入鏡的踮腳影片。先框腳跟切出每一次，再在靜止幀和最高點點小腿與跟骨中線。</p>
+        <p class="heel-msg" id="heel-error" hidden></p>
+
+        <section class="card" id="heel-upload">
+          <h2>上傳影片</h2>
+          <p class="muted">手機放在腳跟正後方，橫向拍攝，兩腳都要入鏡。mp4，最大 200 MB。</p>
+          <form id="heel-upload-form">
+            <div class="btn-row">
+              <label class="btn btn-ghost" for="heel-file">選擇影片</label>
+              <button type="submit" class="btn btn-primary" id="heel-upload-btn">上傳並開始</button>
+            </div>
+            <input id="heel-file" class="file-input" type="file" accept="video/mp4,video/quicktime,video/*">
+            <p class="muted" id="heel-file-name">尚未選擇影片</p>
+          </form>
         </section>
-        <section class="card" id="panel-active" hidden>
-          <h2 id="active-title">動作</h2>
-          <p class="muted" id="active-des"></p>
-          <p class="ex-meta" id="active-dose"></p>
+
+        <section class="card" id="heel-wait" hidden>
+          <h2 id="heel-wait-title">處理中</h2>
+          <p class="muted" id="heel-wait-text">請稍候…</p>
+        </section>
+
+        <section class="card" id="heel-roi" hidden>
+          <h2>框腳跟</h2>
+          <p class="muted" id="heel-roi-hint">在第一幀拖一個方框，蓋住畫面左邊那隻腳的整個腳跟，可帶一點小腿下緣。再框右邊那隻腳。</p>
+          <canvas id="heel-roi-canvas" class="heel-canvas"></canvas>
           <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="btn-start-scan">開始足印偵測</button>
-            <button type="button" class="btn btn-ghost" id="btn-back-pick">重選動作</button>
+            <button type="button" class="btn btn-ghost" id="heel-roi-undo">重畫上一框</button>
+            <button type="button" class="btn btn-primary" id="heel-roi-submit">用這兩個框切段</button>
           </div>
-          <p class="muted">會打開掃描頁（同一套 /api/scan），完成後可回來換下一個動作。</p>
+        </section>
+
+        <section class="card" id="heel-annotate" hidden>
+          <h2 id="heel-ann-title">標中線</h2>
+          <p class="muted" id="heel-ann-detail"></p>
+          <canvas id="heel-ann-canvas" class="heel-canvas"></canvas>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="heel-ann-undo">復原上一點</button>
+            <button type="button" class="btn btn-ghost" id="heel-ann-skip">跳過這一幀</button>
+            <button type="button" class="btn btn-primary" id="heel-ann-next">下一幀</button>
+          </div>
+          <p class="muted">順序是每隻腳 P1→P2→P3→P4，先左腳再右腳。</p>
+          <button type="button" class="btn btn-ghost" id="heel-ann-rebox">重框腳跟</button>
+        </section>
+
+        <section class="card" id="heel-summary" hidden>
+          <h2>結果</h2>
+          <div id="heel-summary-body"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="heel-again">再傳一支</button>
+          </div>
+          <p class="muted">這是練習觀察用的角度變化，不是診斷。</p>
         </section>
       </section>
 

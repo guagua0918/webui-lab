@@ -4,7 +4,7 @@
     index: { title: "總覽｜足弓小幫手", sub: "居家評估與矯正練習" },
     scan: { title: "足印掃描｜足弓小幫手", sub: "靜態足印評估", protected: true },
     menu: { title: "運動菜單｜足弓小幫手", sub: "我的運動菜單", protected: true },
-    exercise: { title: "運動偵測｜足弓小幫手", sub: "運動偵測", protected: true },
+    exercise: { title: "踮腳後足角｜足弓小幫手", sub: "踮腳後足角", protected: true },
     guide: { title: "教學｜足弓小幫手", sub: "拍攝與練習教學" },
     settings: { title: "個人設定｜足弓小幫手", sub: "個人設定" },
     about: { title: "免責｜足弓小幫手", sub: "關於與免責" },
