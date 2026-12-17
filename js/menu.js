@@ -2,12 +2,15 @@
   const CATALOG_NAME = "運動分類";
 
   const PAGE_SIZE = 8;
+  const TYPE_DELAY_MS = 250;
+  const SUGGEST_CATEGORIES = 4;
+  const SUGGEST_EXERCISES = 5;
 
   const lead = document.getElementById("menu-lead");
-  const crumbEl = document.getElementById("browse-crumb");
   const searchForm = document.getElementById("catalog-search");
   const categorySelect = document.getElementById("catalog-category");
   const queryInput = document.getElementById("catalog-q");
+  const suggestEl = document.getElementById("catalog-suggest");
   const resultCount = document.getElementById("result-count");
   const exerciseList = document.getElementById("exercise-list");
   const pagerEl = document.getElementById("catalog-pager");
@@ -17,10 +20,19 @@
   const myMenuList = document.getElementById("my-menu-list");
   const myMenuMeta = document.getElementById("my-menu-meta");
 
-  /** @type {{ cid: number, name: string }[]} */
-  let stack = [];
+  /** @type {{ cid: number, name: string } | null} */
+  let catalog = null;
+  /** 下拉裡的子分類，搜尋建議也用這份 @type {{ cid: number, name: string, group: string }[]} */
+  let categories = [];
+  /** @type {{ cid: number, name: string } | null} */
+  let current = null;
   let page = 1;
   let query = "";
+  let browseToken = 0;
+  let typeTimer = 0;
+  /** @type {{ kind: string, label: string, run: () => void }[]} */
+  let suggestions = [];
+  let activeSuggestion = -1;
   /** @type {{ cid: number, name: string, code: string } | null} */
   let myMenu = null;
   /** @type {Set<number>} */
@@ -166,33 +178,43 @@
     await loadMyMenu();
   }
 
-  function renderCrumb() {
-    crumbEl.replaceChildren();
-    stack.forEach(function (node, index) {
-      if (index) {
-        const sep = document.createElement("span");
-        sep.textContent = " / ";
-        crumbEl.append(sep);
-      }
-      if (index === stack.length - 1) {
-        const here = document.createElement("span");
-        here.textContent = node.name;
-        crumbEl.append(here);
-        return;
-      }
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "crumb-link";
-      btn.textContent = node.name;
-      btn.addEventListener("click", function () {
-        stack = stack.slice(0, index + 1);
-        page = 1;
-        query = "";
-        if (queryInput) queryInput.value = "";
-        renderBrowse();
+  /** 目錄下兩層：群組（訓練目標、姿勢…）→ 子分類，各用一次 subclass 取直接子節點。 */
+  async function loadCategories() {
+    const groups = await api("api/subclass/pcid/" + catalog.cid);
+    const children = await Promise.all(groups.map(function (group) {
+      return api("api/subclass/pcid/" + group.cid);
+    }));
+    categories = [];
+    categorySelect.replaceChildren();
+    const all = document.createElement("option");
+    all.value = String(catalog.cid);
+    all.textContent = "全部動作";
+    categorySelect.append(all);
+    groups.forEach(function (group, i) {
+      const leaves = children[i].length ? children[i] : [group];
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.child_name;
+      leaves.forEach(function (leaf) {
+        const option = document.createElement("option");
+        option.value = String(leaf.cid);
+        option.textContent = leaf.child_name;
+        optgroup.append(option);
+        categories.push({ cid: leaf.cid, name: leaf.child_name, group: group.child_name });
       });
-      crumbEl.append(btn);
+      categorySelect.append(optgroup);
     });
+    categorySelect.value = String(current.cid);
+  }
+
+  function selectCategory(cid) {
+    const found = categories.find(function (c) { return c.cid === cid; });
+    current = found ? { cid: found.cid, name: found.name } : catalog;
+    categorySelect.value = String(current.cid);
+    page = 1;
+    query = "";
+    queryInput.value = "";
+    closeSuggestions();
+    renderBrowse().catch(function (err) { showLeadError(err.message); });
   }
 
   function renderObjects(items) {
@@ -200,7 +222,7 @@
     if (!items.length) {
       const empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = query ? "找不到符合的動作。" : "這一層沒有直接掛上的動作。";
+      empty.textContent = query ? "找不到符合的動作。" : "這個分類還沒有動作。";
       exerciseList.append(empty);
       return;
     }
@@ -234,10 +256,7 @@
 
       const addBtn = document.createElement("button");
       addBtn.type = "button";
-      addBtn.className = "btn btn-ghost";
-      addBtn.style.margin = "0.35rem 0 0";
-      addBtn.style.width = "auto";
-      addBtn.style.padding = "0.45rem 0.75rem";
+      addBtn.className = "btn btn-ghost btn-compact";
       if (myMenuOids.has(item.oid)) {
         addBtn.textContent = "已在菜單";
         addBtn.disabled = true;
@@ -258,24 +277,6 @@
       card.addEventListener("click", function () { openDetail(item.oid); });
       exerciseList.append(card);
     });
-  }
-
-  function renderCategorySelect(folders) {
-    if (!categorySelect) return;
-    categorySelect.replaceChildren();
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = folders.length ? "分類" : "沒有子分類";
-    categorySelect.append(placeholder);
-    folders.forEach(function (row) {
-      const option = document.createElement("option");
-      option.value = String(row.cid);
-      option.textContent = row.child_name;
-      option.dataset.name = row.child_name;
-      categorySelect.append(option);
-    });
-    categorySelect.value = "";
-    categorySelect.disabled = !folders.length;
   }
 
   function renderPager(totalPages) {
@@ -312,28 +313,102 @@
     pagerEl.append(prev, info, next);
   }
 
+  /** 回傳這次的動作列表；較晚送出的請求先回來時，舊的結果直接丟掉。 */
   async function renderBrowse() {
-    const current = stack[stack.length - 1];
-    if (!current) return;
-    renderCrumb();
-    const folders = await api("api/subclass/pcid/" + current.cid);
+    if (!current) return null;
+    const token = ++browseToken;
     const params = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (query) params.set("q", query);
     const objects = await api("api/objectlist/cid/" + current.cid + "?" + params.toString());
+    if (token !== browseToken) return null;
     const totalPages = objects.total_pages || 0;
     if (page > 1 && totalPages > 0 && page > totalPages) {
       page = totalPages;
       return renderBrowse();
     }
-    renderCategorySelect(folders);
     const items = objects.items || [];
     const total = objects.total != null ? objects.total : items.length;
+    const where = current.cid === catalog.cid ? "" : "「" + current.name + "」";
     resultCount.hidden = false;
     resultCount.textContent = query
-      ? "「" + query + "」共 " + total + " 個動作"
-      : "這一層共 " + total + " 個動作";
+      ? where + "符合「" + query + "」共 " + total + " 個動作"
+      : (where || "全部") + "共 " + total + " 個動作";
     renderObjects(items);
     renderPager(totalPages);
+    return items;
+  }
+
+  function closeSuggestions() {
+    suggestions = [];
+    activeSuggestion = -1;
+    suggestEl.hidden = true;
+    suggestEl.replaceChildren();
+    queryInput.setAttribute("aria-expanded", "false");
+    queryInput.removeAttribute("aria-activedescendant");
+  }
+
+  function highlightSuggestion(index) {
+    activeSuggestion = index;
+    suggestEl.querySelectorAll(".suggest-item").forEach(function (li, i) {
+      li.classList.toggle("is-active", i === index);
+      li.setAttribute("aria-selected", i === index ? "true" : "false");
+    });
+    if (index >= 0) queryInput.setAttribute("aria-activedescendant", "catalog-suggest-" + index);
+    else queryInput.removeAttribute("aria-activedescendant");
+  }
+
+  function renderSuggestions(text, items) {
+    const needle = text.toLowerCase();
+    const catHits = categories
+      .filter(function (c) { return c.cid !== current.cid && c.name.toLowerCase().includes(needle); })
+      .slice(0, SUGGEST_CATEGORIES)
+      .map(function (c) {
+        return { kind: "分類", label: c.name, run: function () { selectCategory(c.cid); } };
+      });
+    const exHits = (items || []).slice(0, SUGGEST_EXERCISES).map(function (item) {
+      return {
+        kind: "動作",
+        label: item.title || ("#" + item.oid),
+        run: function () { closeSuggestions(); openDetail(item.oid); },
+      };
+    });
+    suggestions = catHits.concat(exHits);
+    suggestEl.replaceChildren();
+    if (!suggestions.length) {
+      closeSuggestions();
+      return;
+    }
+    suggestions.forEach(function (s, i) {
+      const li = document.createElement("li");
+      li.className = "suggest-item";
+      li.id = "catalog-suggest-" + i;
+      li.setAttribute("role", "option");
+      const kind = document.createElement("span");
+      kind.className = "suggest-kind";
+      kind.textContent = s.kind;
+      const label = document.createElement("span");
+      label.textContent = s.label;
+      li.append(kind, label);
+      // mousedown 先於 input 的 blur，避免清單先被關掉
+      li.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+        s.run();
+      });
+      suggestEl.append(li);
+    });
+    activeSuggestion = -1;
+    suggestEl.hidden = false;
+    queryInput.setAttribute("aria-expanded", "true");
+  }
+
+  async function runSearch() {
+    const text = queryInput.value.trim();
+    query = text;
+    page = 1;
+    const items = await renderBrowse();
+    if (items === null || queryInput.value.trim() !== text) return;
+    if (text && document.activeElement === queryInput) renderSuggestions(text, items);
+    else closeSuggestions();
   }
 
   async function openDetail(oid) {
@@ -427,41 +502,58 @@
     }
   }
 
-  if (categorySelect) {
-    categorySelect.addEventListener("change", function () {
-      const cid = Number(categorySelect.value);
-      if (!cid) return;
-      const option = categorySelect.selectedOptions[0];
-      const name = (option && option.dataset.name) || option.textContent;
-      stack.push({ cid: cid, name: name });
-      page = 1;
-      query = "";
-      if (queryInput) queryInput.value = "";
-      renderBrowse().catch(function (err) { showLeadError(err.message); });
-    });
-  }
+  categorySelect.addEventListener("change", function () {
+    selectCategory(Number(categorySelect.value));
+  });
 
-  if (searchForm) {
-    searchForm.addEventListener("submit", function (event) {
+  queryInput.addEventListener("input", function () {
+    clearTimeout(typeTimer);
+    typeTimer = setTimeout(function () {
+      runSearch().catch(function (err) { showLeadError(err.message); });
+    }, TYPE_DELAY_MS);
+  });
+
+  queryInput.addEventListener("keydown", function (event) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!suggestions.length) return;
       event.preventDefault();
-      query = queryInput ? queryInput.value.trim() : "";
-      page = 1;
-      renderBrowse().catch(function (err) { showLeadError(err.message); });
-    });
-  }
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      // -1 代表沒有選中，上下鍵在「沒選中、第 1 個…最後 1 個」之間循環
+      const slots = suggestions.length + 1;
+      highlightSuggestion(((activeSuggestion + 1 + step) % slots + slots) % slots - 1);
+    } else if (event.key === "Escape") {
+      closeSuggestions();
+    } else if (event.key === "Enter" && activeSuggestion >= 0) {
+      event.preventDefault();
+      suggestions[activeSuggestion].run();
+    }
+  });
+
+  queryInput.addEventListener("blur", closeSuggestions);
+
+  searchForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    clearTimeout(typeTimer);
+    closeSuggestions();
+    queryInput.blur();
+    runSearch().catch(function (err) { showLeadError(err.message); });
+  });
 
   async function boot() {
     lead.hidden = true;
     page = 1;
     query = "";
-    if (queryInput) queryInput.value = "";
+    queryInput.value = "";
+    closeSuggestions();
     await loadMyMenu();
     const roots = await api("api/subclass/pcid/0");
     const catalogRow = roots.find(function (row) {
       return row.child_name === CATALOG_NAME;
     });
     if (!catalogRow) throw new Error("找不到「運動分類」目錄");
-    stack = [{ cid: catalogRow.cid, name: catalogRow.child_name }];
+    catalog = { cid: catalogRow.cid, name: catalogRow.child_name };
+    if (!current) current = catalog;
+    await loadCategories();
     await renderBrowse();
   }
 

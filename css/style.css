@@ -332,6 +332,34 @@ a {
   background: #0a0e14;
 }
 
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.chart-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  height: 0;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+  border-top: 2.5px solid currentColor;
+}
+
+.legend-left::before { color: var(--cyan); }
+.legend-right::before { color: var(--accent); }
+.legend-threshold::before { color: var(--warn); border-top-style: dashed !important; }
+
+.csi-table td.is-flat {
+  color: var(--warn);
+  font-weight: 700;
+}
+
 .btn {
   --shift: 5px;
   position: relative;
@@ -854,22 +882,33 @@ button.btn {
 /* 教學目錄：分類下拉與關鍵字同一列 */
 .catalog-search {
   display: grid;
-  grid-template-columns: minmax(6.5rem, 0.85fr) minmax(0, 1.5fr) auto;
+  grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.6fr);
   gap: 0.45rem;
   align-items: center;
   margin: 0 0 0.75rem;
 }
 
 .catalog-search .field-select,
-.catalog-search .field-input {
+.catalog-search .field-input,
+.catalog-search .suggest-wrap {
   margin: 0;
   min-width: 0;
 }
 
-.catalog-search .btn {
-  margin: 0;
+/* 小按鈕：寬度跟字走，不畫右側箭頭 */
+.btn.btn-compact {
+  display: inline-block;
   width: auto;
-  padding: 0.7rem 0.85rem;
+  margin: 0.35rem 0 0;
+  padding: 0.45rem 0.85rem;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.btn.btn-compact::after,
+.pager .btn::after {
+  display: none;
 }
 
 /* 運動教學（搜尋 + 篩選 + autocomplete） */
@@ -1128,6 +1167,7 @@ button.btn {
 .pager .btn {
   margin: 0;
   padding: 0.65rem 0.75rem;
+  text-align: center;
 }
 
 .pager-info {
