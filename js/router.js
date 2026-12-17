@@ -21,7 +21,7 @@
   }
 
   function pathFor(name) {
-    return name === "index" ? "index" : name;
+    return name === "index" ? "./" : name;
   }
 
   function isSpaRoute(name) {
@@ -40,7 +40,7 @@
     if (brandSub) brandSub.textContent = meta.sub;
     document.querySelectorAll(".bottom-nav a[data-spa], .bottom-nav a[href]").forEach(function (link) {
       const href = (link.getAttribute("href") || "").replace(/\.html$/, "");
-      const key = href === "index" || href === "" ? "index" : href;
+      const key = href === "index" || href === "" || href === "./" ? "index" : href;
       link.classList.toggle("active", key === name);
     });
   }
@@ -173,6 +173,9 @@
   // 初次進入由 index.html 在頁腳本載入後呼叫 SpaRouter.boot()
   window.SpaRouter.boot = function () {
     const bootName = normalizePath(location.pathname);
-    return replace(bootName, { search: location.search || "" });
+    const params = new URLSearchParams(location.search);
+    params.delete("login");
+    const search = params.toString() ? "?" + params.toString() : "";
+    return replace(bootName, { search: search });
   };
 })();

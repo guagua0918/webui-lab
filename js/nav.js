@@ -29,7 +29,7 @@ function markActive() {
   const page = currentPage();
   document.querySelectorAll(".bottom-nav a").forEach(function (link) {
     const href = (link.getAttribute("href") || "").replace(/\.html$/, "");
-    const key = href === "index" || href === "" ? "index" : href;
+    const key = href === "index" || href === "" || href === "./" ? "index" : href;
     link.classList.toggle("active", key === page);
   });
 }
