@@ -1,3 +1,5 @@
+[GitHub](https://github.com/guagua0918/webui-lab)
+
 # Web Programming實作教學
 
 > **課程定位**：Web Programming · 12週漸進式實作
@@ -3731,9 +3733,11 @@ b.school.example
 - 對使用JWT的系統尤其重要：即使瀏覽器已刪除JWT，只要該JWT尚未過期且後端沒有撤銷機制，先前遭竊的Token仍可能被使用。
 
 ---
+
 # W11 — 專案整合與重構 {#Integration}
->本週目標：**把期末專案整理到可 Demo、可維護、基本安全。**  
->不再大量新增功能，先完成核心流程。
+
+> 本週目標：**把期末專案整理到可 Demo、可維護、基本安全。**  
+> 不再大量新增功能，先完成核心流程。
 
 ## 1. 本週優先順序
 
@@ -3753,16 +3757,17 @@ Rate Limiting
 可 Demo
 ```
 
->原則：先完成，再改善。
+> 原則：先完成，再改善。
 
 ## 2. 功能完整度 ≥ 80%
 
 先分類功能：
+
 - Must Have → 一定要完成
 - Should Have → 有時間再補
 - Nice to Have → 期末後再做
 
->AI Prompt：這是我的期末專案功能列表。請分類成：1. Must Have 2. Should Have 3. Nice to Have
+> AI Prompt：這是我的期末專案功能列表。請分類成：1. Must Have 2. Should Have 3. Nice to Have
 
 目前接近期末，請以「能完整 Demo」為優先，不要建議大型新功能。
 
@@ -3788,18 +3793,19 @@ DOM
 UI
 ```
 
-至少確認：
-[ ] Public Access正常：可假設帳號demo 80%功能 (你的AI人設)
-[ ] 新增正常
-[ ] 查詢正常
-[ ] 修改正常
-[ ] 刪除正常
-[ ] Login / Permission 正常
-[ ] 錯誤時有提示
+至少確認：  
+[x] Public Access正常：可假設帳號demo 80%功能 (你的AI人設)  
+[x] 新增正常  
+[x] 查詢正常  
+[x] 修改正常  
+[x] 刪除正常  
+[x] Login / Permission 正常  
+[x] 錯誤時有提示
 
 ## 4. API Key / Secrets
 
 不要直接寫在程式：
+
 ```text
 API Key
 Client Secret
@@ -3903,7 +3909,7 @@ renderResult()
 handleError()
 ```
 
->AI Prompt：請 review 這支程式。不要重寫整份專案。只找：1. 重複 code 2. 過長 function 3. 命名不清楚 4. 可抽成共用 function 的地方
+> AI Prompt：請 review 這支程式。不要重寫整份專案。只找：1. 重複 code 2. 過長 function 3. 命名不清楚 4. 可抽成共用 function 的地方
 
 請提出最小修改，不要改變現有功能。
 
@@ -3948,39 +3954,39 @@ Console 有紀錄
 5. Secret 放在哪？
 6. 是否影響原本功能？
 
-
->如果答不出來：不要直接接受 AI 修改。
+> 如果答不出來：不要直接接受 AI 修改。
 
 ## 9. 本週最小 Checklist
 
-[ ] 核心功能 ≥ 80%
-[ ] 主要 User Flow 可完整操作
-[ ] Frontend → API → DB 正常
-[ ] API error handling 完成
-[ ] .env 不在 GitHub
-[ ] 有 .env.example
-[ ] 沒有明顯重複或超長 function
-[ ] Console 沒有重大 error
-[ ] 專案可以完整 Demo
+[x] 核心功能 ≥ 80%  
+[x] 主要 User Flow 可完整操作  
+[x] Frontend → API → DB 正常  
+[x] API error handling 完成  
+[x] .env 不在 GitHub  
+[x] 有 .env.example  
+[x] 沒有明顯重複或超長 function  
+[x] Console 沒有重大 error  
+[x] 專案可以完整 Demo
 
-
->結論：接近期末時，AI Coding 的重點不是繼續叫 AI 加功能，而是讓 AI 協助你把現有專案「完成、整理、安全化、準備 Demo」。
+> 結論：接近期末時，AI Coding 的重點不是繼續叫 AI 加功能，而是讓 AI 協助你把現有專案「完成、整理、安全化、準備 Demo」。
 
 ---
 
 ## W12：部署與整合專題 {#deploy}
->學習目標：把前 11 週的成果整合成一個完整、可展示的 Web 專案，並理解基本部署、資安與測試概念。
 
->本週原則：**不要再大量新增功能，完成、測試、部署、可 Demo 即可。**
+> 學習目標：把前 11 週的成果整合成一個完整、可展示的 Web 專案，並理解基本部署、資安與測試概念。
 
->Copilot: 從資安角度審查我的fastapi專案，以及static site部分：
-app.mount(
-    "/",
-    HtmlCssOnlyStaticFiles(directory=public_directory, html=True),
-    name="public",
-)
+> 本週原則：**不要再大量新增功能，完成、測試、部署、可 Demo 即可。**
+
+> Copilot: 從資安角度審查我的fastapi專案，以及static site部分：
+> app.mount(
+>     "/",
+>     HtmlCssOnlyStaticFiles(directory=public_directory, html=True),
+>     name="public",
+> )
 
 資安審查發現以下問題；目前未發現與根目錄靜態檔案 mount 本身直接相關的弱點。
+
 | # | Severity | File | Lines | Vulnerability |
 |---|----------|------|-------|---------------|
 | 1 | 🟠 HIGH | `app/routers/notes.py` | 24-87 | Notes CRUD API 未要求驗證，未授權的遠端使用者可讀取、新增、修改或刪除筆記。 
@@ -3995,9 +4001,10 @@ app.mount(
 
 靜態檔案 mount 本身未發現問題，未做變更。驗證：`python -m unittest discover -s tests` 通過，6 個測試成功。
 
->#2 confidence = 9/10, why?
+> #2 confidence = 9/10, why?
 
 設定為 9/10，因為「未驗證」是確定的，**但「資料是否敏感」無法從程式本身完全確認**。
+
 - 正確性 10/10： /api/root 與 /api/root/co/{cid} 直接查詢資料庫，原本沒有 Depends(get_current_member)，因此可由未登入使用者存取。
 - 嚴重度中等： 這些 endpoint 屬於分類資料；若只是一般公開資料，層級可能較低。
 - 為何不是 10/10： 尚無明確證據證明資料屬機密、個資或需要授權；專案設計原本已用 JWT 保護同類 /api/subclass endpoint，但沒有針對這兩條路由定義權限規則。
@@ -4022,13 +4029,13 @@ DOM / UI
 確認主要 User Flow 都可以正常完成：
 
 ```text
-[ ] Login / Logout
-[ ] 查詢
-[ ] 新增
-[ ] 修改
-[ ] 刪除
-[ ] 權限檢查
-[ ] 錯誤處理
+[x] Login / Logout
+[x] 查詢
+[x] 新增
+[x] 修改
+[x] 刪除
+[x] 權限檢查
+[x] 錯誤處理
 ```
 
 ### 2. 部署基本架構
@@ -4117,33 +4124,33 @@ https://api.example.com
 兩者 Origin 不同，需要正確設定 CORS。部署前確認：
 
 ```text
-[ ] Production Frontend Origin 已加入允許清單
-[ ] localhost 僅保留開發使用
-[ ] 不隨意使用 Access-Control-Allow-Origin: *
-[ ] Cookie / Credentials 設定正確
+[x] Production Frontend Origin 已加入允許清單
+[x] localhost 僅保留開發使用
+[x] 不隨意使用 Access-Control-Allow-Origin: *
+[x] Cookie / Credentials 設定正確
 ```
 
 ### 5. 公開部署前 Checklist
 
 ```text
-[ ] Frontend / API 使用 HTTPS
-[ ] 沒有 Mixed Content
+[x] Frontend / API 使用 HTTPS
+[x] 沒有 Mixed Content
 
-[ ] .env 沒有 Push 到 GitHub
-[ ] Frontend 沒有 Client Secret / DB Password
-[ ] Production CORS 設定正確
+[x] .env 沒有 Push 到 GitHub
+[x] Frontend 沒有 Client Secret / DB Password
+[x] Production CORS 設定正確
 
-[ ] API 有 Authentication
-[ ] 敏感操作有 Authorization
-[ ] Rate Limiting 已檢查
+[x] API 有 Authentication
+[x] 敏感操作有 Authorization
+[x] Rate Limiting 已檢查
 
-[ ] 沒有測試密碼
-[ ] 沒有真實個資
-[ ] 沒有 Debug Token / Secret
+[x] 沒有測試密碼
+[x] 沒有真實個資
+[x] 沒有 Debug Token / Secret
 
-[ ] Console 沒有重大 Error
-[ ] Network Request 正常
-[ ] 公開 URL 可以正常操作
+[x] Console 沒有重大 Error
+[x] Network Request 正常
+[x] 公開 URL 可以正常操作
 ```
 
 ### 6. 最小 pytest：先知道「自動測試」是什麼
@@ -4258,11 +4265,11 @@ assert
 
 期末不用建立完整 Test Suite。建議至少選 3～5 個核心測試：
 
-[ ] /health → 200
-[ ] 正常查詢 → 200
-[ ] 找不到資料 → 404
-[ ] 未登入存取受保護 API → 401
-[ ] 沒有權限執行操作 → 403
+[x] /health → 200  
+[x] 正常查詢 → 200  
+[x] 找不到資料 → 404  
+[x] 未登入存取受保護 API → 401  
+[x] 沒有權限執行操作 → 403
 
 例如：
 
@@ -4274,6 +4281,7 @@ def test_not_found():
 ```
 
 重點不是追求大量測試，而是確認：
+
 > **正常流程與重要錯誤流程沒有被最後修改破壞。**
 
 ### 10. 測試已部署網站：Smoke Test
@@ -4411,25 +4419,25 @@ Test data 是否會污染正式 DB？
 
 ### 14. W12 最終 Checklist
 
-[ ] 核心功能完成
-[ ] Frontend → API → DB 正常
-[ ] Login / Permission 正常
+[x] 核心功能完成  
+[x] Frontend → API → DB 正常  
+[x] Login / Permission 正常
 
-[ ] HTTPS / Reverse Proxy 設定正確
-[ ] Secrets 使用 Environment Variables
-[ ] .env 未進 GitHub
-[ ] CORS 設定正確
-[ ] Backend 沒有不必要地直接暴露
+[x] HTTPS / Reverse Proxy 設定正確  
+[x] Secrets 使用 Environment Variables  
+[x] .env 未進 GitHub  
+[x] CORS 設定正確  
+[x] Backend 沒有不必要地直接暴露
 
-[ ] pytest 可以執行
-[ ] 核心 API 至少有基本測試
-[ ] 部署後網址 Smoke Test 正常
+[x] pytest 可以執行  
+[x] 核心 API 至少有基本測試  
+[x] 部署後網址 Smoke Test 正常
 
-[x] Console 無重大 Error
-[ ] Network 無異常 Request
-[ ] 主要 User Flow 已人工測試
+[x] Console 無重大 Error  
+[x] Network 無異常 Request  
+[x] 主要 User Flow 已人工測試
 
-[ ] 公開 Deployment URL 可以 Demo
+[x] 公開 Deployment URL 可以 Demo
 
 > 完成專案不是「程式可以跑」而已，而是核心功能可測試、可安全部署，最後能從公開網址完整 Demo。
 > **藉由此過程學習到完整系統架構，更清楚如何AI coding**
