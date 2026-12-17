@@ -82,6 +82,11 @@
     if (typeof window.loadNavigation === "function") {
       window.loadNavigation();
     }
+    // LINE 登入不換頁：重跑目前頁面，總覽的 CSI 圖等登入後的內容才會出現。
+    const router = window.SpaRouter;
+    if (router && typeof router.current === "function" && router.current()) {
+      await router.activate(router.current(), { search: location.search || "" });
+    }
   }
 
   window.LiffBoot = { boot: boot };
