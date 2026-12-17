@@ -428,8 +428,8 @@ W09 這題重點：通行證證明身份，不自動等於資料存取權。
 - [ ] 用 DevTools Application／Network 看清楚「有沒有被送出」跟「誰讀得到」（Task 2）
 
 ## 3. 問 AI 的重要問題
-- [ ] Q1 登入成功卻一直像沒登入，401 到底還能壞在哪？
-- [ ] Q2 中鍵開新分頁後 sessionStorage 怎麼不見了？
+- [x] Q1 登入成功卻一直像沒登入，401 到底還能壞在哪？
+- [x] Q2 中鍵開新分頁後 sessionStorage 怎麼不見了？
 
 ### Q1
 - Prompt:
@@ -439,13 +439,19 @@ W09 這題重點：通行證證明身份，不自動等於資料存取權。
 （我連 `credentials`、Path、Secure、會不會根本沒帶到 cookie 都有點混在一起…）
 
 - AI 建議摘要:
-
+OAuth 成功只代表「Google 認完人、callback 有跑」；站內有沒有登入，要看瀏覽器下一次打 `/api/auth/me` 時**有沒有把 JWT cookie 送出去**。不是 Google 壞掉時，常見還有這三類：
+1. **`fetch` 沒帶 cookie**：預設 `credentials` 是 `same-origin` 才會送同站 cookie；漏寫、或誤設成 `omit`，Network 裡 Request Headers 就沒有 `Cookie: access_token=…`，後端當然 401。
+2. **Cookie 屬性對不上目前網址**：`Secure` 的 cookie 只走 HTTPS；本機用 `http://127.0.0.1`、或 demo 用 HTTPS，`.env`／`.env.docker` 的 `AUTH_COOKIE_SECURE` 設錯就會「callback 成功、之後請求沒 cookie」。`Path` 也要對：種在 `/` 才能被 `/api/...` 帶到；種在子路徑卻打另一條路徑，一樣送不出去。
+3. **看起來像登入失敗，其實是別層**：例如登出時 `delete_cookie` 的 `secure`／`httponly`／`samesite`／`path` 和當初 `set_cookie` 不一致，瀏覽器刪不掉舊 cookie，或 LIFF 又自動登回；或瀏覽器拿了**快取的舊 HTML／JS**（登入 303 轉回首頁時尤其容易），畫面還停在「登入」按鈕，讓人以為沒登入。要先在 Application → Cookies 與 Network → `/api/auth/me` 確認 cookie **有沒有、有沒有被送出**，再怪前端 UI。
 
 - 我驗證的方法:
-
+1. DevTools → Application → Cookies：看 `access_token` 是否存在、`HttpOnly`／`Secure`／`Path=/`／`SameSite=Lax` 是否與後端 `set_cookie` 一致。  
+2. Network → `GET /api/auth/me`：Request Headers 有沒有 `Cookie`；沒有就是 credentials／屬性問題，有 cookie 仍 401 才查 JWT／DB。  
+3. 對照 `auth.js`／`liff-boot.js` 的 `fetch(..., { credentials: "same-origin" })`，以及 `AUTH_COOKIE_SECURE` 在本機與 demo 是否分別合理。  
+4. 登出後看 Set-Cookie 是否真的清掉（本站曾因 `delete_cookie` 沒帶 `secure=True` 而清不掉 Secure cookie）。
 
 - 最後我採用 / 修改 / 拒絕了什麼:
-
+採用「登入狀態以 HttpOnly JWT cookie + 每次 API 帶 credentials 為準」；`loadAccount`／受保護 API 都用 `credentials: "same-origin"`。登出要刪 cookie 時屬性與種 cookie 時一致。拒絕把登入態塞進 `localStorage`／`sessionStorage` 假裝已登入；也拒絕一看到 401 就先怪 Google。
 
 ### Q2
 - Prompt:
@@ -455,30 +461,180 @@ sessionStorage 的「範圍」到底是什麼？跟 Cookie 會自動跟著同站
 我是不是一直以為「同一個網站＝同一個儲存」，所以才會覺得怪怪的？
 
 - AI 建議摘要:
-
+「同一個網站」≠「同一個瀏覽器儲存桶」。  
+- **Cookie（符合 Path／Secure／SameSite）**：同站後續 Request 會由瀏覽器**自動附上**（`fetch` 還要允許 credentials）。它跟「哪個分頁打開」無關，跟「這次 HTTP 請求打哪個網址」有關。登入用的 `access_token` 就是這條路。  
+- **sessionStorage**：綁的是**這個分頁（這個 top-level browsing context）**，不是整個網域共用。同一分頁裡 `location.href` 換到同站另一頁，sessionStorage **還在**，所以 `setItem` 再跳 `scan` 看得到。用**中鍵**（或右鍵「在新分頁開啟」）開出的是**另一個**分頁，通常是**另一份空的** sessionStorage，讀不到原分頁寫的 `exercise_detect`——這是規格，不是 bug。  
+`localStorage` 才是同源各分頁大致共用；但登入憑證仍不該放那裡（XSS 一抓就走）。講義的 `storage.html` 就是用來對照這三種「寫進去之後誰還看得到」。
 
 - 我驗證的方法:
-
+1. 開 `storage.html`：同一暱稱寫入 local／session／Cookie；同一分頁重新整理 → 三者都在；**中鍵再開一個** `storage.html` → session 常是空的，local 與 Cookie 還在。  
+2. Application 面板分別看 Session Storage、Local Storage、Cookies，確認「分頁 A／分頁 B」是否各有一份 session。  
+3. 站上：`scan.js` 仍會讀 `sessionStorage.exercise_detect`（從菜單帶標題的舊路徑）；踮腳流程改用 `sessionStorage` 記 `heel_job_id`。同一分頁內跳頁可續跑；新開分頁要重來或改從 API／cookie 認人——對照「暫存導頁狀態」vs「登入憑證」該放哪。
 
 - 最後我採用 / 修改 / 拒絕了什麼:
-
+採用：跨 Request 的身分用 Cookie；只在「同一個分頁內接力」的提示／草稿用 sessionStorage。拒絕假設「同站任何分頁都看得到 sessionStorage」。中鍵開新分頁看不到 `exercise_detect` 視為預期行為，不當成掃描 API 壞掉。
 
 ## 4. Web Concept of the Week
 ```text
-（待填：Cookie 自動附帶 vs sessionStorage 分頁隔離）
+Cookie：同站 Request 可自動附帶（還要 credentials／Secure／Path 對）→ 適合登入態
+sessionStorage：跟「這個分頁」走，同頁跳轉還在，中鍵新分頁通常沒有
+localStorage：同源分頁大致共用，但不適合放 token
+「同一個網站」≠「同一份前端儲存」
 ```
 
 ## 5. Debugging Record
-- Problem:
-- Root cause:
-- Fix:
+- Problem: Google 登完／callback 有回來，但 `/api/auth/me` 401、右上角仍像沒登入；或同站換分頁後 sessionStorage「消失」。
+- Root cause: 前者是 cookie 沒被送出或屬性／快取誤導；後者是把 sessionStorage 誤當成全站共用。
+- Fix: 用 Application + Network 對 cookie 與 Request Headers；登入用 HttpOnly cookie；分頁草稿才用 sessionStorage，並接受新分頁要重帶狀態。
 
 ## 6. Security Check
 - 登入憑證不該靠 sessionStorage／localStorage 硬撐「看起來有登入」
 - HttpOnly cookie 仍要確認真的有被 Request 帶上（credentials／Secure／Path）
 
 ## 7. Reflection (反思)
-（待填）
+W10：身分靠「每次請求有沒有帶對的 cookie」；導頁草稿靠「還是不是同一個分頁」。  
+中鍵開新分頁、登出清不掉 Secure cookie、登入後仍顯示舊畫面，都是「儲存／快取範圍」搞錯，不是 Google 沒登成功。  
+- 下次: 改 UI 後留意登入轉址是否吃到舊 HTML；清 cookie 時屬性要和 set 時一致。
 
 ---
+
+# W11–W15
+## 1. 這段期間 Project Goal
+站能跑之後，把瀏覽器與 IIS 的「看不見規則」補齊：登出真的清 cookie、登入別吃到舊 HTML、對外 rewrite 別整站陪葬；相對路徑、快取語意、SPA 中鍵開分頁；以及 LIFF WebView 的 cookie 範圍。  
+（W11～W15 相關題都收在這一區，不另開 `# W13` 等週次標題。）
+
+## 2. 完成
+- [x] 登出 `delete_cookie` 與種 cookie 時 `Secure`／`HttpOnly`／`SameSite`／`Path` 對齊
+- [x] 靜態 `Cache-Control: no-cache`；登入落地 `?login=`；資產可加 `?v=`
+- [x] IIS `Frontend` rewriteMap 刪掉重複的 `s115321503`
+- [x] 站內 API 用相對路徑 `api/...`
+- [x] 能說明 `no-cache` 與 304／`no-store` 的差別
+- [x] 理解 `data-spa` 左鍵 vs 中鍵新分頁，以及和 sessionStorage／Cookie 的關係
+- [x] 搞清 LIFF WebView 的 cookie 與一般分頁不同
+
+## 3. 問 AI 的重要問題
+- [x] Q1 登出為什麼沒反應？delete_cookie 要帶哪些屬性？
+- [x] Q2 登入 303 回來為什麼還是舊畫面，重刷才好？
+- [x] Q3 IIS rewriteMap 同一個學號寫兩行，為什麼整站都 500？
+- [x] Q4 相對 `api/` 與絕對 `/api/` 在 demo 子路徑下差在哪？
+- [x] Q5 `no-cache` 還會 304，到底有沒有省流量？跟 `no-store` 差在哪？
+- [x] Q6 `data-spa` 連結中鍵開新分頁，走 SPA 還是整頁？跟 sessionStorage 怎麼串？
+- [x] Q7 LIFF 裡 `credentials`／cookie 跟一般分頁一樣嗎？
+
+### Q1
+- Prompt:
+按登出沒反應，為什麼？後端明明有 `POST /api/auth/logout`，重整後右上角還是登入中。  
+`delete_cookie` 要帶哪些屬性，才清得掉 Secure 的 `access_token`？跟當初 `set_cookie` 有什麼關係？
+
+- AI 建議摘要:
+瀏覽器刪 cookie 時要比對 **name + Path + Secure + HttpOnly + SameSite**（實務上常跟 set 時一致才刪得到）。本站種 cookie 時 `AUTH_COOKIE_SECURE=true`（demo HTTPS），若 logout 只寫 `delete_cookie(COOKIE_NAME, path="/")` 少了 `secure=True`，Secure 的那顆會留著，下一次 `GET /api/auth/me` 仍帶 JWT，看起來就像登出無效。另外若 LIFF 進站又自動換 token，也會「剛登出又登回來」——那是另一條線，要先確認 cookie 有沒有真的被清掉。
+
+- 我驗證的方法:
+1. Network → logout 的 Response `Set-Cookie`：應有 `access_token=`、`Max-Age=0`，且含 `Secure`／`HttpOnly`／`Path=/`／`SameSite=lax`。  
+2. Application → Cookies：logout 後 `access_token` 應消失。  
+3. 再打 `/api/auth/me` 應 401；若 cookie 已無卻仍像登入，才查 LIFF／前端狀態。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用與 `set_cookie` 相同屬性做 `delete_cookie`。拒絕只傳 name＋path 就當登出完成；也拒絕把「登出又被 LINE 登回」跟「cookie 根本沒刪掉」混成同一個 bug。
+
+### Q2
+- Prompt:
+Google 明明登完、303 有跳回 `/s115321503/`，為什麼還看到「示意折線（尚未接資料庫）」那種舊總覽，手動重刷才變成新版 CSI 圖？  
+這跟 Cache-Control、導向、JS／CSS 快取各有什麼關係？`?login=時間戳` 跟 `style.css?v=…` 又在擋哪一層？
+
+- AI 建議摘要:
+OAuth 成功後的 **303 導向**常被瀏覽器當成可復用舊文件的導覽：若先前快取過沒有 `Cache-Control` 的 `index.html`，就直接拿出舊 HTML（還寫著示意折線），不是後端又吐舊檔。硬重新整理會向伺服器再驗證，才看到新 markup。  
+分層處理：（1）靜態 HTML／JS／CSS 回 `Cache-Control: no-cache`，每次先問 ETag，改過才重抓；（2）登入落地 URL 加一次性 `?login=…`，讓「這次導向」跟快取鍵裡的舊 `/` 不同，必打網路；（3）HTML 裡腳本／樣式加 `?v=`，避免「新 index 配到舊 router.js」。前端 boot 再把 `login` 參數從網址列拿掉，使用者最後仍看到乾淨路徑。
+
+- 我驗證的方法:
+1. `curl -D -` 看 `/`、`/js/router.js` 是否有 `cache-control: no-cache`。  
+2. 帶 `/?login=…` 進站：文件應是新版（有 `csi-chart`），之後 pathname 變回 `/` 或 `/s115321503/`。  
+3. 對照登入前快取的舊頁字串「示意折線」是否還出現在未硬刷的導向結果（修前會、修後不應）。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用 no-cache＋登入 `?login=`＋資產版本號。拒絕把「請使用者每次 Ctrl+Shift+R」當正式解法；也拒絕為了省事全站改 `no-store`（本站用 no-cache 即可，細節見 Q5）。
+
+### Q3
+- Prompt:
+demo 站 `web.config` 的 `Frontend` rewriteMap 裡，`s115321503` 出現兩次之後，為什麼連別的學號、甚至不存在的路徑都回 `500 URL Rewrite Module Error`？  
+這跟我本機 `:7777` 服務是否正常有什麼關係？要怎麼查、怎麼修才不會整站陪葬？
+
+- AI 建議摘要:
+URL Rewrite 的 **rewriteMap key 必須唯一**。重複 key 時，模組載入／套用整份 rewrite 設定失敗，於是**所有**走這些規則的請求都 500，不是「只有你的那一條轉錯」。本機 `http://校內IP:7777` 可以仍是 200——問題在 IIS，不在 FastAPI。  
+查法：對外多條 URL 皆 500 且標題含 URL Rewrite → 先疑設定；在 IIS 主機用腳本／UI 找重複 key；對到最近改過的 `C:\inetpub\wwwroot\web.config`。修法：刪掉多餘那一行（保留正確 IP:port），不要急著整份還原更舊的 `CFGHISTORY`（可能回退別人的項目）。之後加項目用 IIS「新增對應項目」或先檢查再存檔，比手貼 XML 安全。
+
+- 我驗證的方法:
+1. 本機 health 200、公開 `/s115321503/` 與其他 path 皆 500 Rewrite。  
+2. PowerShell 讀實際 `web.config`：`Frontend 重複 key: s115321503`。  
+3. 刪一行後公開 `/s115321503/api/health` 變 200；表上無 key 的路徑變回一般 404 而非 500。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用刪重複 key、先備份再改。拒絕在設定已壞時繼續手加 `/115321503` 第二條入口；拒絕未確認就整份蓋回上個月的 history。
+
+### Q4
+- Prompt:
+頁面在 `https://demo.../s115321503/menu` 時，前端寫 `fetch("api/auth/me")`（相對）為什麼對，寫成 `fetch("/api/auth/me")`（絕對，從網域根開始）在 demo 就容易打錯地方、IIS 接不住？  
+本機 `http://127.0.0.1:7777/menu` 為什麼兩種有時都「看起來能用」？這跟 `ROOT_PATH`、IIS 只轉 `s學號/*` 有什麼關係？
+
+- AI 建議摘要:
+瀏覽器解析 URL 時：**以 `/` 開頭的路徑是「網域根」**，不是「目前這份 SPA 的部署前綴」。在 demo，站台根是 `demo.wke.../`，學生應用掛在 `/s115321503/`；`/api/auth/me` 會變成 `https://demo.../api/auth/me`，通常**不在**你的 rewrite 規則裡，所以 404／別人家的站／IIS 沒轉到你的 7777。  
+相對路徑 `api/auth/me` 會接在「目前文件的目錄」後面：文件是 `.../s115321503/menu` 時，解析成 `.../s115321503/api/auth/me`，剛好進你的 Virtual Directory／rewriteMap。  
+本機若服務就掛在網域根 `:7777/`，`/api/...` 與 `api/...` 常都會打到同一支 API，所以本機測不出 demo 的坑。`ROOT_PATH` 影響後端**產生**對外連結（例如 OAuth redirect、OpenAPI），**不能**自動改寫你在 JS 字串裡寫死的 `/api`。
+
+- 我驗證的方法:
+1. 在 demo 已登入頁開 Console：對比 `new URL("api/auth/me", location.href).href` 與 `new URL("/api/auth/me", location.href).href`。  
+2. Network 看實際請求 URL 是否含 `/s115321503/`。  
+3. 本機根路徑再比一次，確認本機遮住了前綴問題。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用前端 API 一律相對 `api/...`（必要時靠 `<base href>` 如 LIFF）。拒絕在 SPA 裡寫死 `/api/...` 當「到處都能用」；也不把「本機可以」當成 demo 驗證通過。
+
+### Q5
+- Prompt:
+靜態檔加了 `Cache-Control: no-cache` 之後，為什麼 DevTools 還看得到 **304 Not Modified**？這樣到底有沒有省流量？  
+跟 `no-store`、跟「完全不設 Cache-Control 讓瀏覽器自己猜」差在哪？登入後舊 HTML 那題（Q2）跟這個怎麼銜接？
+
+- AI 建議摘要:
+`no-cache` **不是「不要快取」**，而是「用之前必須向伺服器再驗證」。瀏覽器可以留下檔案，帶 `If-None-Match`（ETag）／`If-Modified-Since` 去問；沒改就回 **304**，body 幾乎不傳，省的是**下載內容**，不是「少一次 HTTP」。  
+`no-store` 才是盡量不要存副本，每次傾向整份 200 重抓，較適合極敏感或極怕舊頁的回應，但靜態 JS／CSS 會較耗流量。  
+完全不設時，瀏覽器用啟發式可能把 HTML **當可直接復用**，OAuth 303 回來就會出現 Q2 的「舊總覽」。`no-cache`＋ETag：改檔必更新，沒改走 304。
+
+- 我驗證的方法:
+1. 連續兩次請求同一 `style.css`，看第一次 200、第二次是否 304，且有 ETag。  
+2. 改一個位元組後再請求，應變回 200。  
+3. 對照 Response headers 的 `cache-control`。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用靜態資源 `no-cache`（可 304）。拒絕誤以為 no-cache＝每次都下載全文；敏感導向另用 `?login=` 換 URL，而不是全站只靠 `no-store`。
+
+### Q6
+- Prompt:
+標了 `data-spa` 的連結，滑鼠**左鍵**會被 JS 攔截、`pushState` 切視圖；若用**中鍵**或「在新分頁開啟」，走的是 SPA 路由還是整頁載入？  
+這跟 W10 sessionStorage「新分頁沒資料」如何串在一起？登入 cookie 為什麼新分頁通常還在？
+
+- AI 建議摘要:
+左鍵：`click` 可 `preventDefault`，由 `SpaRouter.navigate` 同頁切換，**同一個** browsing context，sessionStorage 仍在。  
+中鍵／開啟新分頁：瀏覽器當成**開新導覽**，通常**不會**走你的 click 攔截，新分頁會用 `href` 對伺服器做一次完整文件請求，再執行整包 JS、`SpaRouter.boot()`——是「新的 SPA 實例」，不是同頁 `pushState`。  
+因此：新分頁有自己的 **sessionStorage**（常是空的）；**Cookie** 仍會附在新分頁請求上，所以還是登入中，但草稿／job id 可能沒了。
+
+- 我驗證的方法:
+1. 左鍵點菜單：多半只有 API，同一份 Session Storage。  
+2. 中鍵同一連結：新分頁有文件請求；Session Storage 與原分頁對照。  
+3. 兩分頁的 Cookies 仍有 `access_token`（若已登入）。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+採用：跨分頁靠 cookie／伺服器；同分頁接力才用 sessionStorage。拒絕假設「有 data-spa＝所有開啟方式都是 SPA 軟導航」。
+
+### Q7
+- Prompt:
+一般分頁 `fetch(..., { credentials: "same-origin" })` 能帶 cookie；LINE LIFF WebView 打同一支 API，登入態會一樣嗎？
+
+- AI 建議摘要:
+Cookie 看這次請求的網址與 Secure／Path／SameSite，加上 credentials；不是「在 LINE 裡」就自動有。WebView 也不一定跟手機 Chrome 共用 cookie；外面 Google 登過 ≠ LIFF 已登入。
+
+- 我驗證的方法:
+外部分頁 `/api/auth/me` 200；僅開 LIFF、未走 LINE 認人時可能 401。`liff-boot.js` 維持 `credentials: "same-origin"`。
+
+- 最後我採用 / 修改 / 拒絕了什麼:
+LIFF 內要自己認人／帶 cookie；拒絕假設外部分頁登入態會進 WebView。
 
