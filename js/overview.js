@@ -13,6 +13,8 @@
   const chart = document.getElementById("csi-chart");
   const table = document.getElementById("csi-table");
   const latest = document.getElementById("overview-latest");
+  const recsNote = document.getElementById("overview-recs-note");
+  const recsEl = document.getElementById("overview-recs");
 
   function svg(tag, attrs, text) {
     const el = document.createElementNS(SVG_NS, tag);
@@ -152,34 +154,113 @@
     table.hidden = false;
   }
 
-  async function load() {
-    if (!chart) return;
-    note.hidden = false;
-    note.textContent = "讀取中…";
+  function showRecsEmpty(message) {
+    if (!recsNote || !recsEl) return;
+    recsNote.hidden = false;
+    recsNote.textContent = message;
+    recsEl.replaceChildren();
+  }
+
+  async function loadRecommendations() {
+    if (!recsNote || !recsEl) return;
+    recsNote.hidden = false;
+    recsNote.textContent = "讀取中…";
+    recsEl.replaceChildren();
     try {
-      const response = await fetch("api/scan/history", { credentials: "same-origin" });
+      const response = await fetch("api/exercise/latest", { credentials: "same-origin" });
       if (response.status === 401) {
-        showEmpty("登入後會顯示你確認存檔過的 CSI。");
+        showRecsEmpty("登入後會顯示上次踮腳完成的推薦動作。");
         return;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
       const data = await response.json();
-      const items = data.items || [];
-      if (!items.length) {
-        showEmpty("還沒有確認存檔的足印；掃描後按「確定」就會出現在這裡。");
+      if (!data.id) {
+        showRecsEmpty("還沒有完成過踮腳偵測；做完一次後，推薦會出現在這裡。");
         return;
       }
-      const last = items[items.length - 1];
-      latest.textContent = (SIDE_LABEL[last.foot_side] || last.foot_side) + " " +
-        last.csi_value.toFixed(1) + "%（" + grade(last) + "）";
-      note.textContent = "共 " + items.length + " 筆，依掃描時間排列；CSI 越高足弓越低。";
-      legend.hidden = false;
-      renderChart(items, data.flat_threshold);
-      renderTable(items);
+      const parts = [];
+      (data.sides || []).forEach(function (side) {
+        const block = document.createElement("div");
+        block.className = "heel-interpret";
+        const h3 = document.createElement("h3");
+        h3.textContent = side.name + "　" + (side.label || "—");
+        block.append(h3);
+        if (side.meaning) {
+          const p = document.createElement("p");
+          p.className = "muted";
+          p.textContent = side.meaning;
+          block.append(p);
+        }
+        if (side.advice) {
+          const p = document.createElement("p");
+          p.textContent = side.advice;
+          block.append(p);
+        }
+        const recs = side.recommendations || [];
+        if (recs.length) {
+          const ul = document.createElement("ul");
+          ul.className = "heel-rec-list";
+          recs.forEach(function (item) {
+            const li = document.createElement("li");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "crumb-link heel-rec-link";
+            btn.textContent = item.title || ("#" + item.oid);
+            btn.addEventListener("click", function () {
+              if (window.SpaRouter) {
+                window.SpaRouter.navigate("menu", { search: "?oid=" + item.oid });
+              }
+            });
+            li.append(btn);
+            ul.append(li);
+          });
+          block.append(ul);
+        }
+        parts.push(block);
+      });
+      if (data.finished_at) {
+        recsNote.textContent = "完成於 " + fullDate(data.finished_at) + "（推估建議，非診斷）";
+      } else {
+        recsNote.textContent = "推估建議，非診斷；點動作可看教學。";
+      }
+      recsEl.replaceChildren.apply(recsEl, parts);
     } catch (error) {
       console.error(error);
-      showEmpty("CSI 紀錄讀取失敗。");
+      showRecsEmpty("推薦動作讀取失敗。");
     }
+  }
+
+  async function load() {
+    const historyPromise = (async function () {
+      if (!chart) return;
+      note.hidden = false;
+      note.textContent = "讀取中…";
+      try {
+        const response = await fetch("api/scan/history", { credentials: "same-origin" });
+        if (response.status === 401) {
+          showEmpty("登入後會顯示你確認存檔過的 CSI。");
+          return;
+        }
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        const items = data.items || [];
+        if (!items.length) {
+          showEmpty("還沒有確認存檔的足印；掃描後按「確定」就會出現在這裡。");
+          return;
+        }
+        const last = items[items.length - 1];
+        latest.textContent = (SIDE_LABEL[last.foot_side] || last.foot_side) + " " +
+          last.csi_value.toFixed(1) + "%（" + grade(last) + "）";
+        note.textContent = "共 " + items.length + " 筆，依掃描時間排列；CSI 越高足弓越低。";
+        legend.hidden = false;
+        renderChart(items, data.flat_threshold);
+        renderTable(items);
+      } catch (error) {
+        console.error(error);
+        showEmpty("CSI 紀錄讀取失敗。");
+      }
+    })();
+    await Promise.all([historyPromise, loadRecommendations()]);
   }
 
   window.Pages = window.Pages || {};
