@@ -15,6 +15,10 @@
   const annCanvas = document.getElementById("heel-ann-canvas");
   const summaryPanel = document.getElementById("heel-summary");
   const summaryBody = document.getElementById("heel-summary-body");
+  const lastRecsPanel = document.getElementById("heel-last-recs");
+  const lastRecsNote = document.getElementById("heel-last-note");
+  const lastRecsBody = document.getElementById("heel-last-body");
+  let lastDoneId = null;
 
   const NAMES = ["P1 小腿上段", "P2 踝上", "P3 跟骨上緣", "P4 跟骨下緣"];
   const ORDER = [0, 1, 2, 3];
@@ -510,31 +514,112 @@
     return code || "—";
   }
 
+  function escapeHtml(text) {
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function sideInterpretHtml(side, block) {
+    const name = side === "L" ? "左腳" : "右腳";
+    const label = escapeHtml(block.label || "—");
+    const meaning = escapeHtml(block.meaning || "");
+    const advice = escapeHtml(block.advice || "");
+    const recs = block.recommendations || [];
+    let recHtml = "";
+    if (recs.length) {
+      recHtml = "<ul class=\"heel-rec-list\">" + recs.map(function (item) {
+        return "<li><button type=\"button\" class=\"crumb-link heel-rec-link\" data-oid=\""
+          + Number(item.oid) + "\">" + escapeHtml(item.title || ("#" + item.oid))
+          + "</button></li>";
+      }).join("") + "</ul>";
+    } else if (block.type === "rigid_flat" || block.type === "normal") {
+      recHtml = "<p class=\"muted\">此類型不自動推薦訓練動作。</p>";
+    }
+    return "<article class=\"heel-interpret\">"
+      + "<h3>" + name + "　" + label + "</h3>"
+      + "<p class=\"muted\">靜止 " + fmt(block.median_baseline)
+      + "　最高點 " + fmt(block.median_peak)
+      + "　Δ " + fmt(block.median_delta)
+      + "　" + resultText(block.result) + "</p>"
+      + (meaning ? "<p>" + meaning + "</p>" : "")
+      + (advice ? "<p>" + advice + "</p>" : "")
+      + recHtml
+      + "</article>";
+  }
+
   function showSummary() {
     hideAll();
     summaryPanel.hidden = false;
     sessionStorage.removeItem(STORE);
     const summary = job.summary || {};
-    const lines = ["L", "R"].map(function (side) {
-      const block = summary[side] || {};
-      const name = side === "L" ? "左腳" : "右腳";
-      return "<p><strong>" + name + "</strong>　中位數 " + fmt(block.median_delta)
-        + "　納入 " + (block.n == null ? 0 : block.n) + " 次"
-        + "　可疑 " + (block.n_suspicious || 0) + " 次"
-        + "　靜止標註雜訊 " + fmt(block.baseline_sd)
-        + "　" + resultText(block.result) + "</p>";
+    const parts = ["L", "R"].map(function (side) {
+      return sideInterpretHtml(side, summary[side] || {});
     });
-    lines.push("<p>左右差（右 − 左）" + fmt(summary.asym) + (summary.asym_flag ? "　差異偏大" : "") + "</p>");
+    parts.push("<p>左右差（右 − 左）" + fmt(summary.asym) + (summary.asym_flag ? "　差異偏大" : "") + "</p>");
+    parts.push("<p class=\"muted\">納入次數　左 "
+      + ((summary.L && summary.L.n) || 0) + "　右 "
+      + ((summary.R && summary.R.n) || 0)
+      + "　靜止標註雜訊　左 " + fmt(summary.L && summary.L.baseline_sd)
+      + "　右 " + fmt(summary.R && summary.R.baseline_sd) + "</p>");
     const rows = job.rows || [];
     if (rows.length) {
       const body = rows.map(function (row) {
         return "<tr><td>" + row.rep_id + "</td><td>" + row.side + "</td><td>"
           + fmt(row.delta_angle) + "</td><td>" + (row.suspicious ? (row.suspect_reason || "可疑") : "") + "</td></tr>";
       }).join("");
-      lines.push("<table class=\"heel-table\"><thead><tr><th>次</th><th>腳</th><th>Δ</th><th>可疑</th></tr></thead><tbody>"
+      parts.push("<table class=\"heel-table\"><thead><tr><th>次</th><th>腳</th><th>Δ</th><th>可疑</th></tr></thead><tbody>"
         + body + "</tbody></table>");
     }
-    summaryBody.innerHTML = lines.join("");
+    summaryBody.innerHTML = parts.join("");
+    summaryBody.querySelectorAll(".heel-rec-link").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const oid = Number(btn.getAttribute("data-oid"));
+        if (!oid || !window.SpaRouter) return;
+        window.SpaRouter.navigate("menu", { search: "?oid=" + oid });
+      });
+    });
+  }
+
+  async function loadLastRecommendations() {
+    if (!lastRecsPanel) return;
+    lastRecsPanel.hidden = true;
+    lastDoneId = null;
+    try {
+      const data = await api("api/exercise/latest");
+      if (!data.id) return;
+      lastDoneId = data.id;
+      const bits = (data.sides || []).map(function (side) {
+        const recs = side.recommendations || [];
+        let recHtml = "";
+        if (recs.length) {
+          recHtml = "<ul class=\"heel-rec-list\">" + recs.map(function (item) {
+            return "<li><button type=\"button\" class=\"crumb-link heel-rec-link\" data-oid=\""
+              + Number(item.oid) + "\">" + escapeHtml(item.title || ("#" + item.oid))
+              + "</button></li>";
+          }).join("") + "</ul>";
+        }
+        return "<div class=\"heel-interpret\"><h3>" + escapeHtml(side.name) + "　"
+          + escapeHtml(side.label || "—") + "</h3>" + recHtml + "</div>";
+      });
+      lastRecsNote.textContent = data.finished_at
+        ? ("完成於 " + String(data.finished_at).slice(0, 10) + "（推估建議）")
+        : "點動作可到教學；或看完整結果。";
+      lastRecsBody.innerHTML = bits.join("");
+      lastRecsBody.querySelectorAll(".heel-rec-link").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const oid = Number(btn.getAttribute("data-oid"));
+          if (oid && window.SpaRouter) {
+            window.SpaRouter.navigate("menu", { search: "?oid=" + oid });
+          }
+        });
+      });
+      lastRecsPanel.hidden = false;
+    } catch (err) {
+      /* ignore: upload page still works without last recs */
+    }
   }
 
   document.getElementById("heel-again").addEventListener("click", function () {
@@ -545,7 +630,23 @@
     hideAll();
     uploadPanel.hidden = false;
     lead.textContent = "上傳後視角、雙腳入鏡的踮腳影片。";
+    loadLastRecommendations();
   });
+
+  const lastOpenBtn = document.getElementById("heel-last-open");
+  if (lastOpenBtn) {
+    lastOpenBtn.addEventListener("click", async function () {
+      if (!lastDoneId) return;
+      try {
+        showError("");
+        job = await api("api/exercise/videos/" + lastDoneId);
+        sessionStorage.setItem(STORE, job.id);
+        await render();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+  }
 
   document.getElementById("heel-file").addEventListener("change", function () {
     const input = document.getElementById("heel-file");
@@ -587,6 +688,8 @@
     if (!saved) {
       hideAll();
       uploadPanel.hidden = false;
+      lead.textContent = "上傳後視角、雙腳入鏡的踮腳影片。";
+      await loadLastRecommendations();
       return;
     }
     try {
@@ -597,6 +700,7 @@
       hideAll();
       uploadPanel.hidden = false;
       showError(err.message);
+      await loadLastRecommendations();
     }
   }
 

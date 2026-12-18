@@ -360,6 +360,37 @@ a {
   font-weight: 700;
 }
 
+.heel-interpret {
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.heel-interpret h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.heel-rec-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.heel-rec-list li {
+  margin: 0.2rem 0;
+}
+
+.heel-last-title {
+  margin: 1rem 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+#heel-last-recs {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .btn {
   --shift: 5px;
   position: relative;

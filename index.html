@@ -14,7 +14,7 @@
       document.head.prepend(base);
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=20261217">
+  <link rel="stylesheet" href="css/style.css?v=20261218b">
 </head>
 <body>
   <div class="app">
@@ -70,6 +70,12 @@
             </thead>
             <tbody></tbody>
           </table>
+        </article>
+        <article class="card" id="overview-recs-card">
+          <h2>上次踮腳推薦</h2>
+          <p class="muted" id="overview-recs-note">讀取中…</p>
+          <div id="overview-recs"></div>
+          <a class="btn btn-ghost btn-compact" href="exercise" data-spa>再測一次／看完整結果</a>
         </article>
         <a class="btn btn-primary" href="scan" data-spa>前往掃描足印</a>
         <a class="btn btn-primary" href="exercise" data-spa>運動偵測</a>
@@ -219,6 +225,12 @@
             <input id="heel-file" class="file-input" type="file" accept="video/mp4,video/quicktime,video/*">
             <p class="muted" id="heel-file-name">尚未選擇影片</p>
           </form>
+          <div id="heel-last-recs" hidden>
+            <h3 class="heel-last-title">上次完成的推薦</h3>
+            <p class="muted" id="heel-last-note"></p>
+            <div id="heel-last-body"></div>
+            <button type="button" class="btn btn-ghost btn-compact" id="heel-last-open">查看上次完整結果</button>
+          </div>
         </section>
 
         <section class="card" id="heel-wait" hidden>
@@ -255,7 +267,7 @@
           <div class="btn-row">
             <button type="button" class="btn btn-primary" id="heel-again">再傳一支</button>
           </div>
-          <p class="muted">這是練習觀察用的角度變化，不是診斷。</p>
+          <p class="muted">解讀與動作建議僅供課程推估練習，不是醫療診斷。</p>
         </section>
       </section>
 
@@ -339,15 +351,15 @@
     </nav>
   </div>
 
-  <script src="js/auth.js?v=20261217"></script>
-  <script src="js/liff-boot.js?v=20261217"></script>
-  <script src="js/router.js?v=20261217"></script>
-  <script src="js/nav.js?v=20261217"></script>
-  <script src="js/overview.js?v=20261217"></script>
-  <script src="js/scan.js?v=20261217"></script>
-  <script src="js/menu.js?v=20261217"></script>
-  <script src="js/exercise.js?v=20261217"></script>
-  <script src="js/settings.js?v=20261217"></script>
+  <script src="js/auth.js?v=20261218b"></script>
+  <script src="js/liff-boot.js?v=20261218b"></script>
+  <script src="js/router.js?v=20261218b"></script>
+  <script src="js/nav.js?v=20261218b"></script>
+  <script src="js/overview.js?v=20261218b"></script>
+  <script src="js/scan.js?v=20261218b"></script>
+  <script src="js/menu.js?v=20261218b"></script>
+  <script src="js/exercise.js?v=20261218b"></script>
+  <script src="js/settings.js?v=20261218b"></script>
   <script>
     SpaRouter.boot();
   </script>

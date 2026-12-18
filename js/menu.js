@@ -559,13 +559,18 @@
 
   window.Pages = window.Pages || {};
   window.Pages.menu = {
-    enter: function () {
+    enter: function (opts) {
       showSearch();
-      return boot().catch(function (error) {
+      return boot().then(function () {
+        const params = new URLSearchParams((opts && opts.search) || location.search || "");
+        const oid = Number(params.get("oid"));
+        if (oid) return openDetail(oid);
+      }).catch(function (error) {
         showLeadError(error.message || "載入失敗");
         console.error(error);
       });
     },
     leave: function () {},
+    openDetail: openDetail,
   };
 })();
